@@ -1,0 +1,66 @@
+import json, sys, unittest
+from datetime import datetime, timezone
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import coletor as c
+
+AGORA = datetime(2026, 12, 28, 22, tzinfo=timezone.utc)
+F = {"nome": "Teste", "idioma": "pt"}
+
+
+class Coletor(unittest.TestCase):
+    def test_categorias(self):
+        casos = [("Ransomware Sorry explora falha no ASP.NET", ["ransomware", "vulnerabilidades"]),
+                 ("Vodafone data breach exposes banking details", ["vazamentos"]),
+                 ("Novo golpe usa phishing por QR code", ["phishing"]),
+                 ("Lazarus group targets banks", ["apt"]),
+                 ("Palo Alto anuncia compra da Terra Security", ["geral"]),
+                 ("Strategic separation of duties", ["geral"])]
+        for titulo, esperado in casos:
+            self.assertEqual(c.classificar(titulo, [], ""), esperado, titulo)
+
+    def test_rss_limpa_html_e_recusa_link_perigoso(self):
+        xml = b"""<rss version="2.0"><channel>
+        <item><title>Falha &amp; correcao</title><link>https://ex.com/a?utm_source=x&amp;id=1</link>
+        <pubDate>Mon, 28 Dec 2026 05:00:00 -0500</pubDate><description>&lt;p&gt;Ola &lt;b&gt;mundo&lt;/b&gt;&lt;/p&gt;</description></item>
+        <item><title>Ruim</title><link>javascript:alert(1)</link><pubDate>Mon, 28 Dec 2026 05:00:00 GMT</pubDate></item>
+        </channel></rss>"""
+        bons = [i for i in c.ler_rss(F, xml, AGORA) if i]
+        self.assertEqual(len(bons), 1)
+        self.assertEqual(bons[0]["link"], "https://ex.com/a?id=1")
+        self.assertEqual(bons[0]["resumo"], "Ola mundo")
+        self.assertEqual(bons[0]["data"], "2026-12-28T10:00:00+00:00")
+
+    def test_atom(self):
+        xml = b"""<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>T</title><link href="https://ex.com/b"/>
+        <updated>2026-12-28T10:00:00Z</updated><summary>S</summary></entry></feed>"""
+        self.assertEqual(c.ler_rss(F, xml, AGORA)[0]["link"], "https://ex.com/b")
+
+    def test_recusa_entidades_e_pagina_html(self):
+        for ruim in (b'<!DOCTYPE a [<!ENTITY x "y">]><rss/>', b"<html><body>bloqueado</body></html>"):
+            with self.assertRaises(ValueError):
+                c.ler_rss(F, ruim, AGORA)
+
+    def test_ignora_revisao_sem_mudanca(self):
+        xml = b"""<rss><channel><item><title>CVE-1</title><link>https://ex.com/1</link>
+        <pubDate>Mon, 28 Dec 2026 08:00:00 -0800</pubDate><description>This is an informational change only.</description></item></channel></rss>"""
+        self.assertEqual(c.ler_rss({**F, "ignorar": ["informational change"]}, xml, AGORA), [])
+
+    def test_kev(self):
+        corpo = json.dumps({"vulnerabilities": [{"cveID": "CVE-2026-1", "vulnerabilityName": "X", "dateAdded": "2026-12-23",
+                 "shortDescription": "d", "dueDate": "2026-12-26", "knownRansomwareCampaignUse": "Known"}]})
+        i = c.ler_kev(F, corpo, AGORA)[0]
+        self.assertEqual(i["categorias"], ["exploradas", "ransomware"])
+        self.assertTrue(i["so_dia"])
+
+    def test_nvd_so_criticas(self):
+        def cve(n, nota):
+            return {"cve": {"id": n, "published": "2026-12-28T10:00:00.000", "descriptions": [{"lang": "en", "value": "d"}],
+                            "metrics": {"cvssMetricV31": [{"cvssData": {"baseScore": nota}}]}}}
+        corpo = json.dumps({"vulnerabilities": [cve("CVE-2026-1", 9.8), cve("CVE-2026-2", 6.0)]})
+        achados = c.ler_nvd({**F, "nota_minima": 9.0}, corpo, AGORA)
+        self.assertEqual([i["cvss"] for i in achados], [9.8])
+
+
+if __name__ == "__main__":
+    unittest.main()

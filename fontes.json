@@ -1,0 +1,18 @@
+{
+  "dias_guardados": 14,
+  "maximo_por_fonte": 40,
+  "fontes": [
+    {"nome": "BoletimSec", "tipo": "rss", "idioma": "pt", "url": "https://boletimsec.com/feed/"},
+    {"nome": "CISO Advisor", "tipo": "rss", "idioma": "pt", "url": "https://www.cisoadvisor.com.br/feed/"},
+    {"nome": "BleepingComputer", "tipo": "rss", "idioma": "en", "url": "https://www.bleepingcomputer.com/feed/"},
+    {"nome": "The Hacker News", "tipo": "rss", "idioma": "en", "url": "https://feeds.feedburner.com/TheHackersNews"},
+    {"nome": "SecurityWeek", "tipo": "rss", "idioma": "en", "url": "https://www.securityweek.com/feed/"},
+    {"nome": "Securelist (Kaspersky)", "tipo": "rss", "idioma": "en", "url": "https://securelist.com/feed/"},
+    {"nome": "Unit 42", "tipo": "rss", "idioma": "en", "url": "https://unit42.paloaltonetworks.com/feed/"},
+    {"nome": "Cisco Talos", "tipo": "rss", "idioma": "en", "url": "https://blog.talosintelligence.com/rss/"},
+    {"nome": "Microsoft MSRC", "tipo": "rss", "idioma": "en", "url": "https://api.msrc.microsoft.com/update-guide/rss", "categoria": "atualizacoes", "ignorar": ["informational change", "acknowledgement"]},
+    {"nome": "Ubuntu", "tipo": "rss", "idioma": "en", "url": "https://ubuntu.com/security/notices/rss.xml", "categoria": "atualizacoes"},
+    {"nome": "CISA KEV", "tipo": "kev", "idioma": "en", "url": "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json"},
+    {"nome": "NVD", "tipo": "nvd", "idioma": "en", "url": "https://services.nvd.nist.gov/rest/json/cves/2.0", "nota_minima": 9.0, "dias": 3}
+  ]
+}

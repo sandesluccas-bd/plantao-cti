@@ -1,0 +1,146 @@
+"use strict";
+const NOMES = {
+  tudo: "Tudo", exploradas: "Em exploração", ransomware: "Ransomware", phishing: "Phishing e golpes",
+  malware: "Malware", apt: "APT e espionagem", vazamentos: "Vazamentos",
+  vulnerabilidades: "Vulnerabilidades", atualizacoes: "Atualizações", geral: "Outras notícias",
+};
+const POR_PAGINA = 60;
+const $ = id => document.getElementById(id);
+const el = (tag, classe, texto) => {
+  const n = document.createElement(tag);
+  if (classe) n.className = classe;
+  if (texto != null) n.textContent = texto; // nunca innerHTML: o texto vem de fora
+  return n;
+};
+const guardar = {
+  ler(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  gravar(k, v) { try { localStorage.setItem(k, v); } catch { /* sem armazenamento, segue sem marcar novidades */ } },
+};
+const simples = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+let dados = null, categoria = "tudo", limite = POR_PAGINA;
+const visitaAnterior = guardar.ler("ultima-visita");
+const pedida = decodeURIComponent(location.hash.slice(1));
+if (Object.hasOwn(NOMES, pedida)) categoria = pedida;
+
+const hora = d => d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+// Itens só com o dia (CISA) ficam na data do calendário, sem converter o fuso.
+const diaDe = i => i.so_dia ? new Date(i.data.slice(0, 10) + "T12:00:00") : new Date(i.data);
+const chaveDia = d => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+function nomeDia(d) {
+  const hoje = new Date(), ontem = new Date();
+  ontem.setDate(hoje.getDate() - 1);
+  if (chaveDia(d) === chaveDia(hoje)) return "Hoje";
+  if (chaveDia(d) === chaveDia(ontem)) return "Ontem";
+  const t = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  return t[0].toUpperCase() + t.slice(1);
+}
+const contem = (i, termo) => !termo || simples(`${i.titulo} ${i.resumo} ${i.fonte}`).includes(termo);
+const naCategoria = (i, c) => c === "tudo" || i.categorias.includes(c);
+
+function cartao(i) {
+  const li = el("li"), art = el("article"), corpo = el("div");
+  if (visitaAnterior && i.data > visitaAnterior) art.className = "novo";
+  const quando = el("time", "", i.so_dia ? "" : hora(new Date(i.data)));
+  quando.dateTime = i.data;
+  const h = el("h3"), a = el("a", "", i.titulo);
+  if (/^https?:\/\//.test(i.link)) a.href = i.link;
+  a.target = "_blank"; a.rel = "noopener noreferrer";
+  if (i.idioma === "en") a.lang = "en";
+  h.append(a); corpo.append(h);
+  if (i.resumo) { const p = el("p", "resumo", i.resumo); if (i.idioma === "en") p.lang = "en"; corpo.append(p); }
+  const info = el("p", "dados");
+  info.append(el("b", "", i.fonte), el("span", "", i.categorias.map(c => NOMES[c] || c).join(", ")));
+  if (i.cvss) info.append(el("span", "nota grave", `CVSS ${i.cvss.toFixed(1)}`));
+  if (i.prazo) info.append(el("span", "grave", `Corrigir até ${i.prazo.split("-").reverse().join("/")}`));
+  corpo.append(info); art.append(quando, corpo); li.append(art);
+  return li;
+}
+
+function desenharRitmo(itens) {
+  const agora = Date.now(), horas = Array(24).fill(0);
+  for (const i of itens) {
+    if (i.so_dia) continue;
+    const h = Math.floor((agora - new Date(i.data)) / 36e5);
+    if (h >= 0 && h < 24) horas[23 - h]++;
+  }
+  const total = horas.reduce((a, b) => a + b, 0), topo = Math.max(...horas, 1);
+  $("ritmo-titulo").textContent = `${total} ${total === 1 ? "publicação" : "publicações"} nas últimas 24 horas`;
+  $("barras").replaceChildren(...horas.map((n, k) => {
+    const b = el("i", k === 23 ? "atual" : "");
+    b.style.height = n ? `${Math.max(8, n / topo * 100)}%` : "0";
+    return b;
+  }));
+  $("inicio-escala").textContent = `ontem, ${hora(new Date(agora - 864e5))}`;
+}
+
+function desenhar() {
+  if (!dados) return;
+  const termo = simples($("busca").value.trim());
+  const achados = dados.itens.filter(i => contem(i, termo));
+  const foco = document.activeElement?.dataset?.cat;
+  $("categorias").replaceChildren(...Object.keys(NOMES).map(c => {
+    const b = el("button");
+    b.type = "button"; b.dataset.cat = c;
+    b.setAttribute("aria-pressed", String(c === categoria));
+    b.append(el("span", "", NOMES[c]), el("span", "", achados.filter(i => naCategoria(i, c)).length));
+    b.onclick = () => { categoria = c; limite = POR_PAGINA; history.replaceState(null, "", "#" + c); desenhar(); };
+    return b;
+  }));
+  if (foco) document.querySelector(`[data-cat="${foco}"]`)?.focus({ preventScroll: true });
+  const itens = achados.filter(i => naCategoria(i, categoria));
+  desenharRitmo(itens);
+
+  const partes = [];
+  let dia = null, ol = null;
+  for (const i of itens.slice(0, limite)) {
+    const d = diaDe(i);
+    if (chaveDia(d) !== dia) {
+      dia = chaveDia(d); ol = el("ol");
+      partes.push(el("h2", "", nomeDia(d)), ol);
+    }
+    ol.append(cartao(i));
+  }
+  if (!itens.length) partes.push(el("p", "vazio", !dados.atualizado
+    ? "Ainda não houve coleta. No GitHub, abra Actions, escolha Atualizar painel e clique em Run workflow."
+    : termo ? "Nada encontrado para essa busca. Tente outro termo ou volte para Tudo."
+    : "Nenhuma notícia desse tipo nos últimos dias."));
+  if (itens.length > limite) {
+    const b = el("button", "mais", "Mostrar mais notícias");
+    b.type = "button"; b.onclick = () => { limite += POR_PAGINA; desenhar(); };
+    partes.push(b);
+  }
+  $("lista").replaceChildren(...partes);
+}
+
+function desenharEstado() {
+  if (!dados.atualizado) { $("estado").textContent = "Aguardando a primeira coleta"; return; }
+  const d = new Date(dados.atualizado), velho = Date.now() - d > 3 * 36e5;
+  const quando = chaveDia(d) === chaveDia(new Date()) ? `às ${hora(d)}` : `em ${d.toLocaleDateString("pt-BR")}, às ${hora(d)}`;
+  $("estado").textContent = `Atualizado ${quando}` + (velho ? ". A coleta está atrasada." : "");
+  $("estado").className = velho ? "falha" : "";
+  const falhas = dados.fontes.filter(f => !f.ok).length;
+  $("fontes-titulo").textContent = `${dados.fontes.length} fontes` + (falhas ? `, ${falhas} sem resposta` : ", todas respondendo");
+  $("fontes").replaceChildren(...dados.fontes.map(f => {
+    const li = el("li", "", f.nome);
+    if (!f.ok) li.append(el("span", "falha", " sem resposta"));
+    return li;
+  }));
+}
+
+async function carregar() {
+  try {
+    const r = await fetch("dados.json", { cache: "no-cache" });
+    if (!r.ok) throw new Error(r.status);
+    const novo = await r.json();
+    if (dados && novo.atualizado === dados.atualizado) return;
+    dados = novo;
+    if (dados.atualizado) guardar.gravar("ultima-visita", dados.atualizado);
+    desenharEstado(); desenhar();
+  } catch {
+    if (!dados) $("estado").textContent = "Não foi possível carregar as notícias. Verifique a conexão e recarregue a página.";
+  }
+}
+$("busca").addEventListener("input", () => { limite = POR_PAGINA; desenhar(); });
+carregar();
+setInterval(carregar, 5 * 60 * 1000);

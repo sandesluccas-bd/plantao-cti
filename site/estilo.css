@@ -1,0 +1,58 @@
+:root{color-scheme:light dark;--fundo:#e9eef4;--folha:#fbfcfe;--tinta:#152033;--suave:#536178;--linha:#cdd6e2;--azul:#1d3fbb;--sobre-azul:#fff;--alerta:#b3261e;--barra:#8fa3c7}
+@media(prefers-color-scheme:dark){:root{--fundo:#16202f;--folha:#1d293b;--tinta:#e6ecf5;--suave:#a3b1c6;--linha:#33435a;--azul:#a9bfff;--sobre-azul:#13203f;--alerta:#ffaba3;--barra:#5d759f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:1rem/1.5 "Segoe UI Variable Text","Segoe UI",Roboto,"Helvetica Neue",sans-serif}
+header,.ritmo,.corpo,footer{max-width:1120px;margin:0 auto;padding-inline:24px}
+header{display:flex;justify-content:space-between;align-items:end;gap:24px;padding-top:32px}
+h1{font-size:2rem;line-height:1.1;letter-spacing:-.025em;font-weight:750;margin:0}
+.marca p{margin:6px 0 0;color:var(--suave)}
+.busca{flex:0 1 340px}
+input{width:100%;font:inherit;color:inherit;background:var(--folha);border:1px solid var(--linha);border-radius:4px;padding:10px 12px}
+input::placeholder{color:var(--suave);opacity:1}
+.ritmo{margin-top:28px}
+.ritmo h2{font-size:1rem;font-weight:600;margin:0 0 10px}
+#barras{display:flex;align-items:flex-end;gap:3px;height:72px;border-bottom:1px solid var(--suave)}
+#barras i{flex:1;background:var(--barra);min-height:0}
+#barras i.atual{background:var(--azul)}
+.escala{display:flex;justify-content:space-between;color:var(--suave);font-size:.875rem;margin-top:4px}
+.corpo{display:grid;grid-template-columns:220px minmax(0,1fr);gap:32px;margin-top:28px;align-items:start}
+nav{position:sticky;top:16px;display:grid;gap:2px}
+nav button{display:flex;justify-content:space-between;gap:12px;font:inherit;text-align:left;color:inherit;background:none;border:0;border-radius:4px;padding:9px 12px;cursor:pointer;min-height:44px;align-items:center;white-space:nowrap}
+nav button:hover{background:var(--folha)}
+nav button[aria-pressed=true]{background:var(--azul);color:var(--sobre-azul);font-weight:600}
+nav span,time,.nota{font-variant-numeric:tabular-nums}
+main{outline:0}
+main h2{font-size:1.125rem;margin:0 0 8px}
+main h2:not(:first-child){margin-top:32px}
+main ol{list-style:none;margin:0;padding:0;background:var(--folha);border:1px solid var(--linha);border-radius:4px}
+article{display:grid;grid-template-columns:56px minmax(0,1fr);gap:16px;padding:16px 20px}
+li+li article{border-top:1px solid var(--linha)}
+time{color:var(--suave);font-size:.9375rem;line-height:1.6}
+h3{font-size:1.0625rem;line-height:1.35;font-weight:650;margin:0;text-wrap:pretty;overflow-wrap:anywhere}
+h3 a{color:inherit;text-decoration:none}
+h3 a:hover{color:var(--azul);text-decoration:underline;text-underline-offset:3px}
+h3 a:visited{color:var(--suave)}
+.resumo{margin:6px 0 0;max-width:72ch;overflow-wrap:anywhere}
+.dados{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 0;color:var(--suave);font-size:.9375rem}
+.dados b{font-weight:600;color:var(--tinta)}
+.dados .grave,.falha{color:var(--alerta);font-weight:600}
+.novo h3::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--azul);margin-right:8px;vertical-align:.1em}
+.vazio{background:var(--folha);border:1px solid var(--linha);border-radius:4px;padding:28px 20px;margin:0}
+.mais{font:inherit;font-weight:600;color:var(--azul);background:none;border:1px solid currentColor;border-radius:4px;padding:11px 18px;margin-top:20px;cursor:pointer}
+footer{margin-top:48px;padding-bottom:32px;color:var(--suave);font-size:.9375rem}
+footer p{max-width:75ch}
+summary{cursor:pointer;color:var(--tinta);padding:8px 0}
+footer ul{columns:2;padding-left:20px;margin:4px 0}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:760px){
+ header,.ritmo,.corpo,footer{padding-inline:16px}
+ header{display:block;padding-top:20px}.busca{display:block;margin-top:16px}
+ .ritmo{margin-top:20px}#barras{height:48px;gap:2px}
+ .corpo{display:block;margin-top:16px}
+ nav{display:flex;gap:4px;overflow-x:auto;top:0;z-index:1;background:var(--fundo);margin:0 -16px 16px;padding:8px 16px}
+ nav button{flex:none}nav button:not([aria-pressed=true]){background:var(--folha)}
+ article{display:block;padding:14px 16px}
+ time{display:block;font-size:.875rem}
+ footer ul{columns:1}
+}

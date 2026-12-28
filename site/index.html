@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Notícias de segurança separadas por tipo de ataque, com resumo e link da matéria.">
+<title>Plantão CTI</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d3fbb'/%3E%3Cpath d='M7 23v-6M13 23V9M19 23v-9M25 23v-4' stroke='white' stroke-width='3.4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <div class="marca">
+    <h1>Plantão CTI</h1>
+    <p id="estado" role="status">Carregando notícias…</p>
+  </div>
+  <label class="busca"><span class="oculto">Buscar notícias</span>
+    <input id="busca" type="search" placeholder="Buscar CVE, grupo, empresa" autocomplete="off"></label>
+</header>
+<section class="ritmo" aria-labelledby="ritmo-titulo">
+  <h2 id="ritmo-titulo"></h2>
+  <div id="barras" aria-hidden="true"></div>
+  <div class="escala" aria-hidden="true"><span id="inicio-escala"></span><span>agora</span></div>
+</section>
+<div class="corpo">
+  <nav id="categorias" aria-label="Categorias"></nav>
+  <main id="lista" tabindex="-1"></main>
+</div>
+<footer>
+  <details><summary id="fontes-titulo">Fontes</summary><ul id="fontes"></ul></details>
+  <p>Os trechos vêm dos próprios sites, e o link leva à matéria original. This product uses the NVD API but is not endorsed or certified by the NVD.</p>
+</footer>
+<script src="painel.js"></script>
+</body>
+</html>

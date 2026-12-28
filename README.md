@@ -1,0 +1,87 @@
+# Plantão CTI
+
+Site que junta notícias de cibersegurança de várias fontes, separa por tipo de ataque e mostra um trecho curto com o link da matéria. O GitHub faz a coleta e hospeda a página, então nenhum computador precisa ficar ligado.
+
+## Por que existe
+
+A ideia veio de um grupo de WhatsApp que publica alertas de segurança. Estas foram as decisões no caminho:
+
+| Opção avaliada | Decisão | Motivo |
+|---|---|---|
+| Ler o grupo do WhatsApp | Descartada | Não há forma oficial de ler grupos com número pessoal, e as bibliotecas não oficiais podem causar banimento |
+| Seguir os canais no Discord | Descartada | Os canais vistos são de texto comum, sem o botão "Seguir" |
+| Buscar direto nas fontes | Escolhida | Usa feeds e APIs públicos, sem depender de terceiros |
+| Servidor próprio na internet | Descartada | Uma página estática não deixa um servidor exposto para manter e proteger |
+
+## Como funciona
+
+1. A cada 30 minutos, o GitHub Actions roda o `coletor.py`. O GitHub pode atrasar um pouco essa execução.
+2. O coletor baixa as fontes, limpa o texto, classifica e junta com o que já estava publicado.
+3. O resultado vira `site/dados.json`, e o GitHub Pages publica a pasta `site`.
+4. A página aberta confere se há novidades a cada 5 minutos.
+
+Se uma fonte cair, as outras continuam, e o rodapé do site mostra qual está sem resposta. As notícias ficam 14 dias.
+
+## Colocar no ar
+
+1. O repositório precisa ser **público** para usar o GitHub Pages no plano gratuito.
+2. Em **Settings > Pages > Source**, escolha **GitHub Actions**.
+3. Em **Actions > Atualizar painel**, clique em **Run workflow**.
+4. O endereço aparece no fim da execução, no formato `https://USUARIO.github.io/REPOSITORIO/`.
+
+## Fontes
+
+| Fonte | O que traz |
+|---|---|
+| BoletimSec, CISO Advisor | Notícias em português |
+| BleepingComputer, The Hacker News, SecurityWeek | Notícias em inglês |
+| Securelist, Unit 42, Cisco Talos | Pesquisas e campanhas |
+| Microsoft MSRC, Ubuntu | Atualizações de sistema |
+| CISA KEV | Falhas com exploração confirmada e prazo de correção |
+| NVD | CVEs novas com CVSS 9.0 ou mais |
+
+Para incluir um site, adicione uma linha em `fontes.json`:
+
+```json
+{"nome": "Nome do site", "tipo": "rss", "idioma": "pt", "url": "https://exemplo.com/feed/"}
+```
+
+Com `"categoria": "malware"`, tudo daquela fonte vai para uma categoria fixa.
+
+## Categorias
+
+Em exploração, ransomware, phishing e golpes, malware, APT e espionagem, vazamentos, vulnerabilidades, atualizações e outras notícias.
+
+A classificação usa palavras-chave no título e nas tags, e uma notícia pode entrar em até três categorias. Para ajustar, edite `REGRAS` no `coletor.py`.
+
+## Rodar no computador
+
+Precisa só do Python 3.11 ou mais novo, sem instalar pacotes.
+
+```
+python coletor.py
+python -m http.server 8000 --bind 127.0.0.1 --directory site
+```
+
+Abra `http://localhost:8000`. Para rodar os testes: `python -m unittest discover -s testes`.
+
+## Segurança
+
+- O texto das fontes nunca é interpretado como HTML, e só links `http` e `https` são aceitos.
+- A política de conteúdo da página bloqueia scripts externos.
+- Feeds com entidades XML são recusados.
+- Não há senhas nem chaves no projeto.
+- O repositório é público: não coloque aqui dados, nomes de sistemas, regras ou buscas da empresa.
+
+## Limites
+
+- O trecho exibido é o que cada site envia no feed, encurtado para 240 caracteres. Não é um resumo feito por IA, e as fontes em inglês aparecem em inglês.
+- A mesma notícia pode aparecer mais de uma vez quando sites diferentes a publicam.
+
+## Próximos passos
+
+- Resumir e traduzir com IA, o que exige uma chave de API guardada nos Secrets do GitHub.
+- Agrupar a mesma notícia vinda de fontes diferentes.
+- Enviar os itens para o Splunk do laboratório e montar um dashboard.
+
+This product uses the NVD API but is not endorsed or certified by the NVD.

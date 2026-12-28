@@ -1,0 +1,51 @@
+name: Atualizar painel
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: painel
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Testar
+        run: python3 -m unittest discover -s testes
+      - name: Coletar notícias
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+        run: python3 coletor.py
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: publicar
+        uses: actions/deploy-pages@v4
+      # Uma cópia por dia: serve de backup e mantém o agendamento ativo,
+      # porque o GitHub desliga agendamentos de repositórios parados.
+      - name: Guardar cópia diária
+        run: |
+          ultimo=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - ultimo )) -gt 86400 ]; then
+            git config user.name "plantao-cti"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add site/dados.json
+            git commit -m "Cópia diária dos dados" && git push || echo "Nada a guardar"
+          fi
