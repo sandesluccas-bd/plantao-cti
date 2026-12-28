@@ -18,6 +18,8 @@ concurrency:
 
 jobs:
   atualizar:
+    # Com o repositório privado não há onde publicar, então a execução é pulada.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
