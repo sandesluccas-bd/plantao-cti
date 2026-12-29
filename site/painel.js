@@ -1,7 +1,7 @@
 "use strict";
 const NOMES = {
-  tudo: "Tudo", exploradas: "Em exploração", ransomware: "Ransomware", phishing: "Phishing e golpes",
-  malware: "Malware", apt: "APT e espionagem", vazamentos: "Vazamentos",
+  tudo: "Tudo", meus: "Meus termos", exploradas: "Em exploração", ransomware: "Ransomware", phishing: "Phishing e golpes",
+  malware: "Malware", apt: "APT e espionagem", vazamentos: "Vazamentos e ataques",
   vulnerabilidades: "Vulnerabilidades", atualizacoes: "Atualizações", geral: "Outras notícias",
 };
 const POR_PAGINA = 60;
@@ -42,8 +42,35 @@ function nomeDia(d) {
   const t = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   return t[0].toUpperCase() + t.slice(1);
 }
-const contem = (i, termo) => !termo || simples(`${i.titulo} ${i.resumo} ${i.fonte}`).includes(termo);
-const naCategoria = (i, c) => c === "tudo" || i.categorias.includes(c);
+const contem = (i, termo) => !termo || i.busca.includes(termo);
+
+// Termos que a pessoa acompanha. Ficam só no navegador dela.
+let termos = [];
+try { termos = JSON.parse(guardar.ler("termos") || "[]").filter(t => typeof t === "string").slice(0, 50); } catch { termos = []; }
+const achaTermo = (i, t) => {
+  const alvo = simples(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^a-z0-9])${alvo}($|[^a-z0-9])`).test(i.busca);
+};
+const marcar = () => dados?.itens.forEach(i => { i.meus = termos.filter(t => achaTermo(i, t)); });
+const naCategoria = (i, c) => c === "tudo" || (c === "meus" ? i.meus.length > 0 : i.categorias.includes(c));
+
+// A mesma notícia em várias fontes vira um item só, com os outros links junto.
+function juntar(itens) {
+  const grupos = new Map(), saida = [];
+  for (const i of itens) {
+    const dono = i.grupo && grupos.get(i.grupo);
+    if (dono) {
+      dono.outras.push(i);
+      dono.categorias = [...new Set([...dono.categorias, ...i.categorias])].filter((c, _, l) => c !== "geral" || l.length === 1).slice(0, 3);
+    } else {
+      i.outras = [];
+      if (i.grupo) grupos.set(i.grupo, i);
+      saida.push(i);
+    }
+  }
+  for (const i of saida) i.busca = simples([i, ...i.outras].map(x => `${x.titulo} ${x.resumo} ${x.fonte}`).join(" "));
+  return saida;
+}
 
 function icone(cat) {
   const ns = "http://www.w3.org/2000/svg";
@@ -92,8 +119,64 @@ function cartao(i) {
   if (p.cve) info.append(el("span", "", p.cve));
   if (i.cvss) info.append(nota(i));
   if (i.prazo) info.append(prazo(i));
-  corpo.append(info); art.append(selo, corpo); li.append(art);
+  for (const t of i.meus) info.append(el("span", "meu", t));
+  corpo.append(info);
+  const outras = tambem(i);
+  if (outras) corpo.append(outras);
+  art.append(selo, corpo); li.append(art);
   return li;
+}
+
+function tambem(i) {
+  const vistas = new Map();
+  for (const o of i.outras) if (o.fonte !== i.fonte && !vistas.has(o.fonte)) vistas.set(o.fonte, o);
+  if (!vistas.size) return null;
+  const p = el("p", "tambem", "Também em ");
+  [...vistas.values()].forEach((o, n) => {
+    const a = link(o, o.fonte);
+    a.removeAttribute("lang"); a.title = o.titulo;
+    p.append(n ? ", " : "", a);
+  });
+  return p;
+}
+
+function desenharDestaques(mostrar) {
+  const lista = !mostrar ? [] : (dados.destaques || [])
+    .map(d => ({ ...d, item: dados.itens.find(i => i.id === d.id || i.outras.some(o => o.id === d.id)) }))
+    .filter(d => d.item && Date.now() - diaDe(d.item) < 48 * 36e5);
+  $("destaques").hidden = !lista.length;
+  $("destaques-lista").replaceChildren(...lista.map(({ item: i, motivos }) => {
+    const p = partir(i), li = el("li", "c-" + i.categorias[0]), h = el("h3"), corpo = el("div"), selo = el("span", "selo");
+    selo.append(icone(i.categorias[0]));
+    h.append(link(i, p.titulo));
+    const info = el("p", "dados");
+    info.append(...motivos.map(m => el("span", "motivo", m)), el("span", "", i.fonte));
+    for (const t of i.meus) info.append(el("span", "meu", t));
+    corpo.append(h, info);
+    const outras = tambem(i);
+    if (outras) corpo.append(outras);
+    li.append(selo, corpo);
+    return li;
+  }));
+  return new Set(lista.map(d => d.item.id));
+}
+
+function salvarTermos() {
+  guardar.gravar("termos", JSON.stringify(termos));
+  const salvou = guardar.ler("termos") === JSON.stringify(termos);
+  $("termos-aviso").textContent = salvou ? "" : "Este navegador não permite salvar. A lista vale só até você fechar a página.";
+  marcar(); desenhar();
+}
+function desenharTermos(mostrar) {
+  $("termos").hidden = !mostrar;
+  if (!mostrar) return;
+  $("termos-lista").replaceChildren(...termos.map(t => {
+    const li = el("li"), b = el("button", "", "Remover");
+    b.type = "button"; b.setAttribute("aria-label", `Remover ${t}`);
+    b.onclick = () => { termos = termos.filter(x => x !== t); salvarTermos(); $("termo").focus(); };
+    li.append(el("span", "", `${t} (${dados.itens.filter(i => i.meus.includes(t)).length})`), b);
+    return li;
+  }));
 }
 
 const abertos = new Set();
@@ -174,7 +257,9 @@ function desenhar() {
 
   const resumido = categoria === "tudo" && !termo;
   desenharAlerta(resumido);
-  const feed = resumido ? itens.filter(i => i.fonte !== KEV) : itens;
+  desenharTermos(categoria === "meus");
+  const noTopo = desenharDestaques(resumido);
+  const feed = resumido ? itens.filter(i => i.fonte !== KEV && !noTopo.has(i.id)) : itens;
   const emLote = i => resumido && Object.hasOwn(LOTES, i.fonte);
 
   const partes = [], dias = new Map();
@@ -195,6 +280,7 @@ function desenhar() {
   if (!itens.length) partes.push(el("p", "vazio", !dados.atualizado
     ? "Ainda não houve coleta. No GitHub, abra Actions, escolha Atualizar painel e clique em Run workflow."
     : termo ? "Nada encontrado para essa busca. Tente outro termo ou volte para Tudo."
+    : categoria === "meus" ? (termos.length ? "Nenhuma notícia recente cita os seus termos." : "Adicione um termo para ver aqui só o que interessa a você.")
     : "Nenhuma notícia desse tipo nos últimos dias."));
   if (faltam) {
     const b = el("button", "mais", "Mostrar mais notícias");
@@ -225,13 +311,23 @@ async function carregar() {
     if (!r.ok) throw new Error(r.status);
     const novo = await r.json();
     if (dados && novo.atualizado === dados.atualizado) return;
+    novo.itens = juntar(novo.itens);
     dados = novo;
+    marcar();
     if (dados.atualizado) guardar.gravar("ultima-visita", dados.atualizado);
     desenharEstado(); desenhar();
   } catch {
     if (!dados) $("estado").textContent = "Não foi possível carregar as notícias. Verifique a conexão e recarregue a página.";
   }
 }
+$("termos-form").addEventListener("submit", e => {
+  e.preventDefault();
+  if (!dados) return;
+  for (const t of $("termo").value.split(",").map(t => t.trim()).filter(t => t.length > 1))
+    if (termos.length < 50 && !termos.some(x => simples(x) === simples(t))) termos.push(t);
+  $("termo").value = "";
+  salvarTermos();
+});
 $("alerta-todas").onclick = () => { escolher("exploradas"); $("lista").focus({ preventScroll: true }); scrollTo(0, 0); };
 $("busca").addEventListener("input", () => { limite = POR_PAGINA; desenhar(); });
 carregar();

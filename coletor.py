@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Coleta notícias de segurança e gera site/dados.json. Usa só a biblioteca padrão."""
 import hashlib, html, json, os, re, sys, time, unicodedata
+from collections import Counter
 import urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -15,20 +16,27 @@ AGENTE = "plantao-cti/1.0 (leitor de RSS pessoal)"
 
 # Termos já sem acento e em minúsculas. O * aceita qualquer final de palavra.
 REGRAS = {
-    "ransomware": ["ransomware", "ransom", "extorsao", "extortion", "lockbit", "double extortion"],
+    "ransomware": ["ransomware", "ransom", "extorsao", "extortion", "lockbit"],
     "phishing": ["phishing", "vishing", "smishing", "quishing", "engenharia social", "social engineering",
-                 "golpe*", "scam*", "clickfix", "fake login", "business email compromise", "spam"],
+                 "golpe*", "scam*", "fraud*", "clickfix", "fake login", "fake app*", "apps? falsos?",
+                 "business email compromise", "spam", "sequestra[mr]? contas"],
     "malware": ["malware", "infostealer*", "stealer*", "trojan*", "botnet*", "backdoor*", "spyware", "rootkit*",
-                "worm", "loader", "wiper", "codigo malicioso", "malicious package*", "cavalo de troia", "rat"],
+                "worm", "loader*", "wiper", "skimmer*", "skimming", "codigo malicioso", "malicious package*",
+                "cavalo de troia", "rat", "roub[a-z]+ (dados|senhas|credenciais)", "infection", "to steal"],
     "apt": ["apt", "apt[0-9]+", "espionage", "espionagem", "state sponsored", "nation state", "lazarus",
-            "ciberespionagem", "cyberespionage", "kimsuky", "volt typhoon", "salt typhoon"],
+            "ciberespionagem", "cyberespionage", "kimsuky", "volt typhoon", "salt typhoon", "coreia do norte",
+            "north korea*"],
     "vazamentos": ["vazamento*", "vazad*", "data breach*", "breach*", "data leak*", "leaked", "exposed data",
-                   "dados expostos", "exposes customer data"],
-    "vulnerabilidades": ["vulnerabilidade*", "vulnerabilit*", "falha*", "flaw*", "zero day*", "0 day*",
-                         "cve", "rce", "bug*", "exploit*", "exploracao"],
-    "atualizacoes": ["patch*", "security update*", "atualizacao de seguranca", "atualizacoes de seguranca",
-                     "hotfix", "emergency update*", "patch tuesday"],
+                   "dados expostos", "expoe dados", "cyberattack*", "cyber attack*", "ciberataque*",
+                   "ataques? ciberneticos?", "ataque hacker", "stolen credentials", "attacker steals"],
+    "vulnerabilidades": ["vulnerabilidade*", "vulnerabilit*", "falha*", "flaw*", "zero days?", "0 days?",
+                         "cves?", "rce", "bug*", "exploit*", "exploracao", "bypass*"],
+    "atualizacoes": ["patch*", "security update*", "atualizac(ao|oes) de seguranca", "hotfix",
+                     "emergency update*", "patch tuesday"],
 }
+# Negócios e justiça: sem termo de ataque no título, vão para "geral" mesmo que o texto cite falhas.
+NEGOCIO = re.compile(r"\b(acquires?|acquisition|raises|funding|court|lawsuit|bans|anuncia compra|compra da|"
+                     r"adquire|aquisicao|investimento)\b")
 
 
 def simplificar(texto):
@@ -45,13 +53,21 @@ PADROES = {cat: [_compilar(t) for t in termos] for cat, termos in REGRAS.items()
 
 
 def classificar(titulo, tags, resumo):
-    """Título e tags decidem. O resumo só desempata quando os dois não dizem nada."""
-    forte = simplificar(titulo + " | " + " | ".join(tags))
-    achadas = [c for c, ps in PADROES.items() if any(p.search(forte) for p in ps)]
-    if not achadas:
-        fraco = simplificar(resumo)
-        achadas = [c for c, ps in PADROES.items() if any(p.search(fraco) for p in ps)][:1]
-    return achadas[:3] or ["geral"]
+    """O título decide. Depois as tags. O resumo só conta quando repete o assunto."""
+    texto = simplificar(titulo)
+    achadas = [c for c, ps in PADROES.items() if any(p.search(texto) for p in ps)]
+    if achadas:
+        return achadas[:3]
+    if NEGOCIO.search(texto):
+        return ["geral"]
+    texto = " | ".join(map(simplificar, tags))
+    achadas = [c for c, ps in PADROES.items() if any(p.search(texto) for p in ps)]
+    if achadas:
+        return achadas[:2]
+    texto = simplificar(resumo)
+    contagem = {c: len({m.group() for p in ps for m in p.finditer(texto)}) for c, ps in PADROES.items()}
+    melhor = max(contagem, key=contagem.get)
+    return [melhor] if contagem[melhor] >= 2 else ["geral"]
 
 
 def limpar(texto):
@@ -198,6 +214,140 @@ def coletar(fonte, agora):
         time.sleep(7)  # limite do NVD sem chave: 5 pedidos a cada 30 segundos
 
 
+# --- Mesma notícia em fontes diferentes ---
+
+RESUMAO = re.compile(r"\b(recap|threatsday|in other news|weekly|wrapped|resumo da semana)\b", re.I)
+CVE = re.compile(r"CVE-\d{4}-\d{4,}", re.I)
+# Palavras que aparecem em qualquer notícia da área: não provam que duas falam do mesmo caso.
+COMUNS = set("""about access account accounts active admin affecting after against allow allows amid attack attacker
+attackers attacks authentication banking breach breached breaches bypass card christmas cloud code command commands
+compromise confirms confirmed control create creates credentials critical customer customers cyber cyberattack data day
+days details disclose discloses dollars execute execution expose exposed exposes exploit exploited exploiting
+exploitation exposure files fixes flaw flaws from hacked hacker hackers hidden high impacts including infrastructure
+internet into large lets linked malicious malware million model models more multiple network online over package
+packages passwords patch patched patches people personal platform post privacy public release released releases remote
+report researcher researchers researches reveals root running says second secrets secure security server servers service
+services session settings several severe software some source steal steals stolen system systems their three tool tools
+under unauthenticated unpatched update updates urges used user users using version vulnerability vulnerabilities warns
+warning when with without year zero ataque ataques atacantes atualizacao cibercriminosos codigo confirma contas
+corrige critica criticas criminosos dados descobre exploracao exploram explora executar expoe expostos falha falhas
+hackers novo nova para permite permitem pessoas pode segurança seguranca servidores sistema sistemas usada usam
+usuarios vazamento vulnerabilidade""".split())
+# Empresas, produtos e países citados o tempo todo: só valem junto com outra palavra em comum.
+FREQUENTES = set("""adobe amazon android anthropic apache apple brasil brazil canada chatgpt china chinese chrome cisa
+cisco claude coreia dutch edge europe facebook firefox fortinet france gemini germany github google india intel iphone
+israel japan kaspersky korea linux macos meta microsoft mozilla office openai oracle russia russian samsung singapore
+spain telegram ubuntu ukraine vmware whatsapp windows wordpress youtube debian docker python kali norte node quantum post""".split())
+
+
+def _palavras(titulo):
+    """Palavras relevantes do título, na forma simples, com a grafia original."""
+    saida = {}
+    for bruta in re.findall(r"[\w'’]+", titulo):
+        bruta = re.sub(r"['’]s$", "", bruta)
+        simples = simplificar(bruta).replace(" ", "")
+        if len(simples) >= 4 and not simples.isdigit() and simples not in COMUNS:
+            saida.setdefault(simples, bruta)
+    return saida
+
+
+def _em_frase(titulo):
+    """Título escrito como frase, em que maiúscula no meio indica nome próprio."""
+    meio = [p for p in re.findall(r"[^\W\d_]{4,}", titulo)[1:]]
+    return bool(meio) and sum(p[0].isupper() for p in meio) / len(meio) < 0.6
+
+
+def agrupar(itens, janela=timedelta(hours=72)):
+    """Marca com o mesmo "grupo" as notícias que tratam do mesmo caso em fontes diferentes."""
+    for i in itens:
+        i.pop("grupo", None)
+    itens = sorted((i for i in itens if not RESUMAO.search(i["titulo"])), key=lambda i: i["data"])
+    palavras = [_palavras(i["titulo"]) for i in itens]
+    cves = [set(map(str.upper, CVE.findall(i["titulo"] + " " + i["resumo"]))) for i in itens]
+    frequencia = Counter(p for ps in palavras for p in ps)
+    nomes, minusculas = set(), set()
+    for i, ps in zip(itens, palavras):
+        primeira = simplificar(i["titulo"]).split(" ")[0]
+        for simples, bruta in ps.items():
+            if re.search(r"[a-z][A-Z]", bruta) or (_em_frase(i["titulo"]) and bruta[0].isupper() and simples != primeira):
+                nomes.add(simples)
+            elif bruta[0].islower():
+                minusculas.add(simples)
+            elif _em_frase(i["titulo"]):  # primeira palavra: só vale se nunca aparecer em minúscula
+                nomes.add(simples)
+    nomes -= minusculas | FREQUENTES
+
+    def mesmo_caso(a, b):
+        if cves[a] & cves[b]:
+            return True
+        juntas = {p for p in palavras[a].keys() & palavras[b].keys() if frequencia[p] <= 8}
+        proprias = juntas - FREQUENTES
+        return bool(juntas & nomes) or (len(proprias) >= 2)
+
+    grupos = []
+    for n, i in enumerate(itens):
+        quando = ler_data(i["data"])
+        for g in reversed(grupos):
+            if quando - ler_data(itens[g[0]]["data"]) > janela:
+                continue
+            if any(itens[m]["fonte"] != i["fonte"] and mesmo_caso(m, n) for m in g):
+                g.append(n)
+                break
+        else:
+            grupos.append([n])
+    for g in grupos:
+        if len(g) > 1:
+            for m in g:
+                itens[m]["grupo"] = itens[g[0]]["id"]
+
+
+# --- O que importa hoje ---
+
+EXPLORADA = re.compile(r"\b(exploited|exploiting|(hackers?|attackers?|criminals) (are )?exploit|active(ly)? exploit\w*|"
+                       r"in attacks|zero days? attacks?|exploram|explora falha|exploracao de|ataques com zero day|"
+                       r"tentativas de (ataque|exploracao))\b")
+ZERO_DAY = re.compile(r"\b(zero|0) days?\b")
+
+
+def destacar(itens, agora, quantos=5):
+    """Escolhe os casos mais importantes das últimas 24 horas e diz o motivo de cada um."""
+    recentes = [i for i in itens if ler_data(i["data"]) >= agora - timedelta(hours=48 if i.get("so_dia") else 24)]
+    notas = {c.upper(): i["cvss"] for i in itens if i.get("cvss") for c in CVE.findall(i["titulo"])}
+    kev = {c.upper() for i in itens if i["categorias"][0] == "exploradas" for c in CVE.findall(i["titulo"])}
+    casos = {}
+    for i in recentes:
+        if i["fonte"] == "NVD" or i["categorias"] == ["atualizacoes"] or RESUMAO.search(i["titulo"]):
+            continue
+        casos.setdefault(i.get("grupo") or i["id"], []).append(i)
+    pontuados = []
+    for caso in casos.values():
+        titulos = " | ".join(simplificar(i["titulo"]) for i in caso)
+        citadas = {c.upper() for i in caso for c in CVE.findall(i["titulo"] + " " + i["resumo"])}
+        fontes = {i["fonte"] for i in caso}
+        pontos, motivos = 0, []
+        if EXPLORADA.search(titulos) or citadas & kev:
+            pontos += 4
+            motivos.append("Em exploração")
+        if ZERO_DAY.search(titulos):
+            pontos += 1
+            motivos.append("Zero-day")
+        if any("ransomware" in i["categorias"] for i in caso):
+            pontos += 2
+            motivos.append("Ransomware")
+        nota = max((notas[c] for c in citadas if c in notas), default=0)
+        if nota >= 9:
+            pontos += 1
+            motivos.append(f"CVSS {nota:.1f}")
+        if len(fontes) > 1:
+            pontos += 2 * (len(fontes) - 1)
+            motivos.append(f"{len(fontes)} fontes")
+        if pontos >= 2:
+            principal = max(caso, key=lambda i: (i["fonte"] != "CISA KEV", i["data"]))
+            pontuados.append((pontos, principal["data"], {"id": principal["id"], "motivos": motivos}))
+    pontuados.sort(key=lambda p: p[:2], reverse=True)
+    return [p[2] for p in pontuados[:quantos]]
+
+
 def carregar_anterior():
     """Usa os dados já publicados no site. Se não houver, usa a cópia do repositório."""
     base = os.environ.get("SITE_URL", "").rstrip("/")
@@ -235,7 +385,10 @@ def main():
     if not any(s["ok"] for s in situacao):
         sys.exit("Nenhuma fonte respondeu. O site continua com a versão anterior.")
     lista = sorted((i for i in itens.values() if ler_data(i["data"]) >= corte), key=lambda i: i["data"], reverse=True)
-    SAIDA.write_text(json.dumps({"atualizado": agora.isoformat(timespec="seconds"), "fontes": situacao, "itens": lista},
+    noticias = {f["nome"] for f in config["fontes"] if f["tipo"] == "rss" and not f.get("categoria")}
+    agrupar([i for i in lista if i["fonte"] in noticias])
+    SAIDA.write_text(json.dumps({"atualizado": agora.isoformat(timespec="seconds"), "fontes": situacao,
+                                 "destaques": destacar(lista, agora), "itens": lista},
                                 ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{len(lista)} itens no painel")
 

@@ -3,7 +3,7 @@
   "maximo_por_fonte": 40,
   "fontes": [
     {"nome": "BoletimSec", "tipo": "rss", "idioma": "pt", "url": "https://boletimsec.com/feed/"},
-    {"nome": "CISO Advisor", "tipo": "rss", "idioma": "pt", "url": "https://www.cisoadvisor.com.br/feed/"},
+    {"nome": "Minuto da Segurança", "tipo": "rss", "idioma": "pt", "url": "https://minutodaseguranca.blog.br/feed/"},
     {"nome": "BleepingComputer", "tipo": "rss", "idioma": "en", "url": "https://www.bleepingcomputer.com/feed/"},
     {"nome": "The Hacker News", "tipo": "rss", "idioma": "en", "url": "https://feeds.feedburner.com/TheHackersNews"},
     {"nome": "SecurityWeek", "tipo": "rss", "idioma": "en", "url": "https://www.securityweek.com/feed/"},

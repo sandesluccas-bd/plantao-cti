@@ -6,17 +6,17 @@
   color-scheme:light dark;
   --topo:#2338c4;--fundo:#eceef8;--folha:#fff;--tinta:#1a1f3d;--suave:#565d80;--linha:#d9dcec;--link:#2338c4;
   --exploradas:#c22a1c;--ransomware:#a3216f;--phishing:#a05a00;--malware:#7a35c9;--apt:#3d4a8a;
-  --vazamentos:#04719c;--vulnerabilidades:#b8471a;--atualizacoes:#1f7a46;--geral:#5b6178;--tudo:#2338c4;
+  --vazamentos:#04719c;--vulnerabilidades:#b8471a;--atualizacoes:#1f7a46;--geral:#5b6178;--tudo:#2338c4;--meus:#8a6100;
 }
 @media(prefers-color-scheme:dark){:root{
   --topo:#2a3fcb;--fundo:#1b1f38;--folha:#262b4a;--tinta:#eef0ff;--suave:#b0b6d8;--linha:#3a4068;--link:#b3beff;
   --exploradas:#ff8f80;--ransomware:#ff8ccb;--phishing:#ffbe5c;--malware:#c9a2ff;--apt:#a8b6ff;
-  --vazamentos:#6fd0f5;--vulnerabilidades:#ffa27a;--atualizacoes:#7bdba0;--geral:#c0c5dc;--tudo:#b3beff;
+  --vazamentos:#6fd0f5;--vulnerabilidades:#ffa27a;--atualizacoes:#7bdba0;--geral:#c0c5dc;--tudo:#b3beff;--meus:#ffd45e;
 }}
 .c-exploradas{--c:var(--exploradas)}.c-ransomware{--c:var(--ransomware)}.c-phishing{--c:var(--phishing)}
 .c-malware{--c:var(--malware)}.c-apt{--c:var(--apt)}.c-vazamentos{--c:var(--vazamentos)}
 .c-vulnerabilidades{--c:var(--vulnerabilidades)}.c-atualizacoes{--c:var(--atualizacoes)}
-.c-geral{--c:var(--geral)}.c-tudo{--c:var(--tudo)}
+.c-meus{--c:var(--meus)}.c-geral{--c:var(--geral)}.c-tudo{--c:var(--tudo)}
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -45,10 +45,13 @@ header :focus-visible{outline-color:#fff}
 .escala{display:flex;justify-content:space-between;color:#dfe4ff;font-size:.875rem;margin-top:4px}
 
 /* Corpo */
-.corpo{max-width:1440px;margin:0 auto;padding:28px 32px 0;display:grid;grid-template-columns:228px minmax(0,1fr);gap:0 36px;align-items:start}
-.com-alerta{grid-template-columns:228px minmax(0,1fr) 320px}
-.com-alerta main{grid-column:2;grid-row:1}
-.com-alerta aside{grid-column:3;grid-row:1}
+.corpo{max-width:1440px;margin:0 auto;padding:28px 32px 0;display:grid;grid-template-columns:252px minmax(0,1fr);gap:0 36px;align-items:start}
+.com-alerta{grid-template-columns:252px minmax(0,1fr) 320px}
+nav{grid-column:1;grid-row:1/4}
+#destaques,#termos{grid-column:2;grid-row:1;max-width:900px;min-width:0;margin-bottom:32px}
+main{grid-column:2;grid-row:3}
+.corpo{grid-template-rows:auto auto 1fr}
+.com-alerta aside{grid-column:3;grid-row:1/4}
 main{outline:0;max-width:900px;min-width:0}
 nav{position:sticky;top:16px;display:grid;gap:2px}
 nav button{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;font:inherit;color:inherit;text-align:left;white-space:nowrap;background:none;border:0;border-radius:8px;cursor:pointer}
@@ -88,6 +91,29 @@ summary{cursor:pointer}
 .lote li{padding:14px 20px 14px 80px;border-top:1px solid var(--linha)}
 .lote h3{font-size:1rem;display:flex;flex-wrap:wrap;gap:2px 14px}
 
+/* O que importa hoje */
+#destaques{background:var(--folha);border-radius:12px;border-top:6px solid var(--link);padding:20px 20px 6px}
+#destaques h2,#termos h2{font-size:1.75rem;line-height:1.15;font-weight:800;letter-spacing:-.02em}
+#destaques li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;padding:16px 0}
+#destaques li+li{border-top:1px solid var(--linha)}
+#destaques .dados{margin-top:6px}
+.motivo{font-weight:600;color:var(--exploradas)}
+.meu{font-weight:600;color:var(--meus)}
+.tambem{margin-top:4px;font-size:.9375rem;color:var(--suave)}
+.tambem a{color:var(--link);text-underline-offset:3px}
+
+/* Meus termos */
+#termos{background:var(--folha);border-radius:12px;padding:20px}
+#termos>p{color:var(--suave);margin-top:6px}
+#termos form{display:flex;gap:8px;margin-top:16px}
+#termos input{flex:1;min-width:0;background:var(--fundo);color:var(--tinta);color-scheme:inherit;border:1px solid var(--suave)}
+#termos input::placeholder{color:var(--suave)}
+.cheio{font:inherit;font-weight:600;color:var(--folha);background:var(--link);border:0;border-radius:8px;padding:10px 18px;cursor:pointer}
+#termos ul{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+#termos ul:empty,#termos-aviso:empty{display:none}
+#termos li{display:flex;align-items:center;gap:4px;border:1px solid var(--linha);border-radius:8px;padding-left:12px}
+#termos li button{font:inherit;color:var(--link);background:none;border:0;border-radius:8px;min-height:44px;padding:0 12px;cursor:pointer}
+
 /* Em exploração */
 aside{position:sticky;top:16px;background:var(--folha);border-radius:12px;padding:20px;border-top:6px solid var(--exploradas)}
 aside h2{font-size:1.375rem;line-height:1.2;font-weight:800;letter-spacing:-.01em}
@@ -108,10 +134,8 @@ footer ul{columns:2;max-width:600px;padding-left:20px;margin:4px 0}
 
 /* Tela média e celular: o destaque vira uma faixa que desliza */
 @media(max-width:1180px){
-  .com-alerta{grid-template-columns:228px minmax(0,1fr)}
-  .com-alerta aside{grid-column:2;grid-row:1}
-  .com-alerta main{grid-column:2;grid-row:2}
-  .com-alerta nav{grid-row:1/3}
+  .com-alerta{grid-template-columns:252px minmax(0,1fr)}
+  .com-alerta aside{grid-column:2;grid-row:2}
   aside{position:static;margin-bottom:28px;min-width:0}
   aside ol{display:flex;gap:12px;overflow-x:auto;margin:0 -20px;padding:4px 20px 12px;scroll-snap-type:x proximity;scroll-padding:20px}
   aside li{flex:0 0 min(240px,72%);border:1px solid var(--linha);border-radius:8px;padding:12px;scroll-snap-align:start}
@@ -127,7 +151,11 @@ footer ul{columns:2;max-width:600px;padding-left:20px;margin:4px 0}
   nav{display:flex;gap:6px;overflow-x:auto;top:0;z-index:1;background:var(--fundo);margin:0 -12px;padding:10px 12px}
   nav button{flex:none;gap:8px}
   nav button:not([aria-pressed=true]){background:var(--folha)}
-  aside{padding:16px;margin:6px 0 24px}
+  #destaques{padding:16px 14px 4px;margin:6px 0 20px}
+  #destaques li{grid-template-columns:36px minmax(0,1fr);gap:12px;padding:14px 0}
+  #destaques h2,#termos h2{font-size:1.5rem}
+  #termos{padding:16px 14px;margin:6px 0 20px}
+  aside{padding:16px;margin:0 0 24px}
   aside ol{margin:0 -16px;padding:4px 16px 12px;scroll-padding:16px}
   main h2{margin:28px 4px 10px}
   main h2:first-child{margin-top:8px}

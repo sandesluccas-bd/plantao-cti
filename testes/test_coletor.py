@@ -61,6 +61,32 @@ class Coletor(unittest.TestCase):
         achados = c.ler_nvd({**F, "nota_minima": 9.0}, corpo, AGORA)
         self.assertEqual([i["cvss"] for i in achados], [9.8])
 
+    def noticia(self, n, titulo, fonte, hora=10, **k):
+        return {"id": n, "titulo": titulo, "resumo": "", "fonte": fonte, "data": f"2026-12-28T{hora:02}:00:00+00:00",
+                "categorias": c.classificar(titulo, [], ""), **k}
+
+    def test_negocio_nao_vira_vulnerabilidade(self):
+        self.assertEqual(c.classificar("Palo Alto anuncia compra da Terra Security", ["Vulnerabilidades"], "falha falhas"), ["geral"])
+
+    def test_agrupa_mesmo_caso_e_separa_os_diferentes(self):
+        itens = [self.noticia("a", "Mistral AI discloses breach, asks users to rotate credentials", "A"),
+                 self.noticia("b", "Mistral AI Discloses Security Breach Affecting Vibe Users", "B"),
+                 self.noticia("c", "Vodafone data breach exposes banking details of some UK customers", "A"),
+                 self.noticia("d", "Rogers warns of data breach impacting internet and TV customers", "B"),
+                 self.noticia("e", "New malware steals WhatsApp sessions", "A"),
+                 self.noticia("f", "WhatsApp begins rolling out hybrid encryption", "B")]
+        c.agrupar(itens)
+        self.assertEqual(itens[0]["grupo"], itens[1]["grupo"])
+        self.assertTrue(all("grupo" not in i for i in itens[2:]))
+
+    def test_destaque_prioriza_exploracao_e_ignora_resumao(self):
+        itens = [self.noticia("a", "Vendor adds new feature", "A"),
+                 self.noticia("b", "Hackers exploit HaloPSA zero-day", "B", 9),
+                 self.noticia("c", "Recap: zero-day attacks and more", "C")]
+        destaques = c.destacar(itens, AGORA)
+        self.assertEqual([d["id"] for d in destaques], ["b"])
+        self.assertEqual(destaques[0]["motivos"], ["Em exploração", "Zero-day"])
+
 
 if __name__ == "__main__":
     unittest.main()

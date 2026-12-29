@@ -33,7 +33,7 @@ Se uma fonte cair, as outras continuam, e o rodapé do site mostra qual está se
 
 | Fonte | O que traz |
 |---|---|
-| BoletimSec, CISO Advisor | Notícias em português |
+| BoletimSec, Minuto da Segurança | Notícias em português |
 | BleepingComputer, The Hacker News, SecurityWeek | Notícias em inglês |
 | Securelist, Unit 42, Cisco Talos | Pesquisas e campanhas |
 | Microsoft MSRC, Ubuntu | Atualizações de sistema |
@@ -48,11 +48,17 @@ Para incluir um site, adicione uma linha em `fontes.json`:
 
 Com `"categoria": "malware"`, tudo daquela fonte vai para uma categoria fixa.
 
+## Recursos da página
+
+- **O que importa hoje:** até 5 casos das últimas 24 horas. Contam pontos a exploração confirmada, zero-day, ransomware, CVSS a partir de 9 e a quantidade de fontes. O motivo aparece em cada item. A regra está em `destacar`, no `coletor.py`.
+- **Meus termos:** cada pessoa cadastra o que acompanha. A lista fica só no navegador e não vai para o repositório.
+- **Notícias repetidas:** o mesmo caso em fontes diferentes vira um item, com os outros links em "Também em". A regra está em `agrupar`.
+
 ## Categorias
 
-Em exploração, ransomware, phishing e golpes, malware, APT e espionagem, vazamentos, vulnerabilidades, atualizações e outras notícias.
+Em exploração, ransomware, phishing e golpes, malware, APT e espionagem, vazamentos e ataques, vulnerabilidades, atualizações e outras notícias.
 
-A classificação usa palavras-chave no título e nas tags, e uma notícia pode entrar em até três categorias. Para ajustar, edite `REGRAS` no `coletor.py`.
+A classificação usa palavras-chave no título e, se ele não bastar, nas tags e no texto, e uma notícia pode entrar em até três categorias. Para ajustar, edite `REGRAS` no `coletor.py`.
 
 ## Rodar no computador
 
@@ -76,12 +82,11 @@ Abra `http://localhost:8000`. Para rodar os testes: `python -m unittest discover
 ## Limites
 
 - O trecho exibido é o que cada site envia no feed, encurtado para 240 caracteres. Não é um resumo feito por IA, e as fontes em inglês aparecem em inglês.
-- A mesma notícia pode aparecer mais de uma vez quando sites diferentes a publicam.
+- O agrupamento compara nomes e palavras dos títulos. Pode deixar passar uma repetição ou, mais raramente, juntar casos diferentes.
 
 ## Próximos passos
 
 - Resumir e traduzir com IA, o que exige uma chave de API guardada nos Secrets do GitHub.
-- Agrupar a mesma notícia vinda de fontes diferentes.
 - Enviar os itens para o Splunk do laboratório e montar um dashboard.
 
 This product uses the NVD API but is not endorsed or certified by the NVD.
