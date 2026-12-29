@@ -1,0 +1,279 @@
+[
+ {
+  "tema": "Tipos de ataque",
+  "termos": [
+   {
+    "nome": "Ransomware",
+    "texto": "Programa que criptografa os arquivos da vítima e cobra resgate. Hoje quase sempre rouba os dados antes, para ameaçar divulgar.",
+    "categoria": "ransomware"
+   },
+   {
+    "nome": "Phishing",
+    "texto": "Mensagem falsa que se passa por alguém confiável para roubar senha, dinheiro ou instalar algo.",
+    "categoria": "phishing"
+   },
+   {
+    "nome": "Vishing",
+    "texto": "Phishing por ligação telefônica. Um golpe comum é fingir ser o suporte de TI.",
+    "categoria": "phishing"
+   },
+   {
+    "nome": "Smishing",
+    "texto": "Phishing por SMS ou aplicativo de mensagem.",
+    "categoria": "phishing"
+   },
+   {
+    "nome": "BEC",
+    "texto": "Business Email Compromise. O golpista invade ou imita o e-mail de um executivo ou fornecedor para desviar pagamentos.",
+    "categoria": "phishing"
+   },
+   {
+    "nome": "ClickFix",
+    "texto": "Golpe que mostra um erro ou captcha falso e convence a pessoa a colar um comando malicioso no próprio computador.",
+    "categoria": "phishing"
+   },
+   {
+    "nome": "DDoS",
+    "texto": "Ataque que derruba um serviço com excesso de acessos vindos de muitas máquinas ao mesmo tempo."
+   },
+   {
+    "nome": "Supply chain",
+    "texto": "Ataque à cadeia de fornecimento: em vez da empresa, o alvo é um fornecedor ou pacote de software que ela usa."
+   },
+   {
+    "nome": "Força bruta",
+    "texto": "Tentar muitas senhas até acertar. No password spraying, o atacante testa poucas senhas comuns em muitas contas."
+   },
+   {
+    "nome": "Injeção de SQL",
+    "texto": "Inserir comandos de banco de dados num campo do site para ler ou alterar o que não deveria.",
+    "categoria": "vulnerabilidades"
+   }
+  ]
+ },
+ {
+  "tema": "Programas maliciosos",
+  "termos": [
+   {
+    "nome": "Malware",
+    "texto": "Qualquer programa feito para causar dano, espionar ou dar acesso indevido.",
+    "categoria": "malware"
+   },
+   {
+    "nome": "Infostealer",
+    "texto": "Malware que rouba senhas, cookies e dados salvos no navegador. Os cookies podem permitir entrar sem senha nem segundo fator.",
+    "categoria": "malware"
+   },
+   {
+    "nome": "Trojan",
+    "texto": "Malware disfarçado de programa legítimo.",
+    "categoria": "malware"
+   },
+   {
+    "nome": "RAT",
+    "texto": "Remote Access Trojan. Dá ao atacante controle remoto da máquina.",
+    "categoria": "malware"
+   },
+   {
+    "nome": "Backdoor",
+    "texto": "Porta dos fundos: um acesso escondido para entrar de novo quando quiser.",
+    "categoria": "malware"
+   },
+   {
+    "nome": "Botnet",
+    "texto": "Rede de máquinas infectadas controladas à distância, usada em DDoS, spam e outros ataques.",
+    "categoria": "malware"
+   },
+   {
+    "nome": "Loader",
+    "texto": "Malware pequeno cuja função é baixar e executar outro maior.",
+    "categoria": "malware"
+   },
+   {
+    "nome": "Rootkit",
+    "texto": "Malware que se esconde nas camadas profundas do sistema para não ser visto.",
+    "categoria": "malware"
+   },
+   {
+    "nome": "Skimmer",
+    "texto": "Código inserido em páginas de pagamento para copiar os dados do cartão.",
+    "categoria": "malware"
+   }
+  ]
+ },
+ {
+  "tema": "Falhas e correções",
+  "termos": [
+   {
+    "nome": "CVE",
+    "texto": "Common Vulnerabilities and Exposures. O número de identificação de uma falha, como CVE-2021-44228.",
+    "categoria": "vulnerabilidades"
+   },
+   {
+    "nome": "CVSS",
+    "texto": "Nota de 0 a 10 para a gravidade técnica de uma falha. De 9,0 para cima é crítica. Não diz se ela está sendo atacada.",
+    "categoria": "vulnerabilidades"
+   },
+   {
+    "nome": "EPSS",
+    "texto": "Estimativa, de 0 a 100%, da chance de uma falha ser explorada nos próximos 30 dias.",
+    "categoria": "vulnerabilidades"
+   },
+   {
+    "nome": "CWE",
+    "texto": "Classificação do tipo de erro que gerou a falha. Por exemplo, CWE-79 é cross-site scripting."
+   },
+   {
+    "nome": "KEV",
+    "texto": "Known Exploited Vulnerabilities. Lista da CISA com falhas que já foram exploradas em ataques reais. É a base da categoria Em exploração.",
+    "categoria": "exploradas"
+   },
+   {
+    "nome": "NVD",
+    "texto": "National Vulnerability Database. Base pública de falhas mantida pelo NIST, dos Estados Unidos.",
+    "categoria": "vulnerabilidades"
+   },
+   {
+    "nome": "Zero-day",
+    "texto": "Falha explorada antes de existir correção.",
+    "categoria": "vulnerabilidades"
+   },
+   {
+    "nome": "Exploit",
+    "texto": "Código ou técnica que se aproveita de uma falha.",
+    "categoria": "vulnerabilidades"
+   },
+   {
+    "nome": "PoC",
+    "texto": "Prova de conceito. Demonstração de que a falha pode ser explorada. Quando fica pública, o risco costuma subir."
+   },
+   {
+    "nome": "RCE",
+    "texto": "Execução remota de código. O atacante roda comandos na máquina pela rede.",
+    "categoria": "vulnerabilidades"
+   },
+   {
+    "nome": "Escalação de privilégio",
+    "texto": "Passar de um acesso comum para um acesso de administrador.",
+    "categoria": "vulnerabilidades"
+   },
+   {
+    "nome": "Patch",
+    "texto": "Correção publicada pelo fabricante.",
+    "categoria": "atualizacoes"
+   }
+  ]
+ },
+ {
+  "tema": "Investigação e inteligência",
+  "termos": [
+   {
+    "nome": "CTI",
+    "texto": "Cyber Threat Intelligence, ou inteligência de ameaças. Informação sobre ataques, analisada para apoiar decisões."
+   },
+   {
+    "nome": "IOC",
+    "texto": "Indicador de comprometimento: IP, domínio, hash ou outro rastro que sugere uma invasão."
+   },
+   {
+    "nome": "IOA",
+    "texto": "Indicador de ataque: um comportamento suspeito, mesmo sem um rastro já conhecido."
+   },
+   {
+    "nome": "TTP",
+    "texto": "Táticas, técnicas e procedimentos: o jeito de trabalhar do atacante."
+   },
+   {
+    "nome": "MITRE ATT&CK",
+    "texto": "Catálogo público de táticas e técnicas usadas em ataques reais. Serve para mapear o que você consegue detectar."
+   },
+   {
+    "nome": "APT",
+    "texto": "Advanced Persistent Threat. Grupo com muitos recursos, em geral ligado a governos, que fica muito tempo no alvo.",
+    "categoria": "apt"
+   },
+   {
+    "nome": "C2",
+    "texto": "Comando e controle: o servidor por onde o atacante dá ordens às máquinas invadidas."
+   },
+   {
+    "nome": "Movimento lateral",
+    "texto": "Passar de uma máquina para outra dentro da rede depois da invasão."
+   },
+   {
+    "nome": "Persistência",
+    "texto": "O que o atacante faz para continuar com acesso após reinício ou troca de senha."
+   },
+   {
+    "nome": "Exfiltração",
+    "texto": "Retirada dos dados para fora da empresa.",
+    "categoria": "vazamentos"
+   },
+   {
+    "nome": "Threat hunting",
+    "texto": "Procurar sinais de invasão por conta própria, sem esperar um alerta."
+   },
+   {
+    "nome": "TLP",
+    "texto": "Traffic Light Protocol. Selo que define com quem a informação pode ser compartilhada."
+   },
+   {
+    "nome": "Defang",
+    "texto": "Escrever um endereço de forma que ninguém clique sem querer, como hxxp e exemplo[.]com."
+   },
+   {
+    "nome": "OSINT",
+    "texto": "Inteligência feita com fontes abertas, como sites, redes sociais e registros públicos."
+   }
+  ]
+ },
+ {
+  "tema": "Dia a dia do SOC",
+  "termos": [
+   {
+    "nome": "SOC",
+    "texto": "Security Operations Center. A equipe que monitora e investiga alertas de segurança."
+   },
+   {
+    "nome": "CSIRT",
+    "texto": "Equipe que responde aos incidentes de segurança."
+   },
+   {
+    "nome": "SIEM",
+    "texto": "Sistema que junta os logs da empresa e gera alertas. O Splunk Enterprise Security é um exemplo."
+   },
+   {
+    "nome": "SOAR",
+    "texto": "Ferramenta que automatiza passos da resposta, como bloquear um IP ou abrir um chamado."
+   },
+   {
+    "nome": "EDR",
+    "texto": "Proteção que monitora o comportamento de computadores e servidores e permite responder à distância."
+   },
+   {
+    "nome": "XDR",
+    "texto": "Evolução do EDR, que cruza dados de máquinas, e-mail, rede, identidade e nuvem."
+   },
+   {
+    "nome": "DLP",
+    "texto": "Prevenção contra perda de dados. Tenta impedir que informação sensível saia da empresa."
+   },
+   {
+    "nome": "CIM",
+    "texto": "Common Information Model. Padrão do Splunk que dá o mesmo nome aos campos de fontes diferentes."
+   },
+   {
+    "nome": "RBA",
+    "texto": "Risk-Based Alerting. Cada sinal soma risco a um usuário ou máquina, e o alerta nasce do acúmulo."
+   },
+   {
+    "nome": "Falso positivo",
+    "texto": "Alerta que disparou sem haver ataque."
+   },
+   {
+    "nome": "MTTD e MTTR",
+    "texto": "Tempo médio para detectar e tempo médio para responder a um incidente."
+   }
+  ]
+ }
+]

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Extrai IPs, domínios, hashes e CVEs de um texto e monta a busca para o Splunk.">
+<title>Ferramentas | Plantão CTI</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232338c4'/%3E%3Cpath d='M7 23v-6M13 23V9M19 23v-9M25 23v-4' stroke='white' stroke-width='3.4'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#2338c4">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <nav class="menu" aria-label="Páginas">
+    <a href="./">Notícias</a>
+    <a href="cti.html">CTI</a>
+    <a href="glossario.html">Glossário</a>
+    <a href="ferramentas.html" aria-current="page">Ferramentas</a>
+  </nav>
+  <div class="topo simples">
+    <h1>Ferramentas</h1>
+    <p>Cole um relatório ou uma notícia e receba os indicadores separados, prontos para procurar no Splunk.</p>
+  </div>
+</header>
+<main class="pagina">
+<div class="duas">
+<section aria-labelledby="ex-t">
+<h2 id="ex-t">Extrair indicadores</h2>
+<label class="campo" for="texto">Texto do relatório</label>
+<textarea id="texto" spellcheck="false" placeholder="Aceita endereços protegidos, como hxxps://exemplo[.]com"></textarea>
+<div class="acoes"><button type="button" class="mais" id="exemplo">Usar um exemplo</button><button type="button" class="mais" id="limpar">Limpar</button></div>
+<p class="nota-lateral">O texto é processado no seu navegador e não é enviado a lugar nenhum. Só quando você toca em um site, como AbuseIPDB ou VirusTotal, ele recebe aquele indicador. Por isso, não consulte IPs, domínios ou arquivos internos da empresa.</p>
+</section>
+<section aria-labelledby="ac-t">
+<h2 id="ac-t">Resultado</h2>
+<p id="aviso" role="status"></p>
+<div id="achados"></div>
+<div id="spl" hidden>
+<h2>Busca para o Splunk</h2>
+<p>Troque o index e o período pelos do seu ambiente.</p>
+<pre id="spl-texto" tabindex="0"></pre>
+<div class="acoes"><button type="button" class="mais" id="copiar-spl">Copiar busca</button></div>
+</div>
+</section>
+</div>
+<h2>Sites úteis</h2>
+<ul class="atalhos"><li><a href="https://www.virustotal.com/" target="_blank" rel="noopener noreferrer">VirusTotal</a>Reputação de arquivos, links, domínios e IPs.</li><li><a href="https://www.abuseipdb.com/" target="_blank" rel="noopener noreferrer">AbuseIPDB</a>Denúncias de abuso por endereço IP.</li><li><a href="https://urlscan.io/" target="_blank" rel="noopener noreferrer">urlscan.io</a>Abre um site suspeito por você e mostra o resultado.</li><li><a href="https://otx.alienvault.com/" target="_blank" rel="noopener noreferrer">AlienVault OTX</a>Indicadores compartilhados pela comunidade.</li><li><a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE ATT&amp;CK</a>Técnicas de ataque, grupos e formas de detectar.</li><li><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener noreferrer">Catálogo KEV da CISA</a>Falhas com exploração confirmada.</li><li><a href="https://www.first.org/epss/" target="_blank" rel="noopener noreferrer">EPSS</a>Chance de uma falha ser explorada.</li><li><a href="https://www.cert.br/" target="_blank" rel="noopener noreferrer">CERT.br</a>Cartilhas, estatísticas e tratamento de incidentes no Brasil.</li></ul>
+</main>
+<footer><p>Plantão CTI, um projeto pessoal de estudo.</p></footer>
+<script src="ferramentas.js"></script>
+</body>
+</html>

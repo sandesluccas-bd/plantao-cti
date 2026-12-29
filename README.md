@@ -48,7 +48,16 @@ Para incluir um site, adicione uma linha em `fontes.json`:
 
 Com `"categoria": "malware"`, tudo daquela fonte vai para uma categoria fixa.
 
-## Recursos da página
+## Páginas
+
+| Página | O que tem |
+|---|---|
+| Notícias | O painel, com busca, categorias e destaques |
+| CTI | O que é inteligência de ameaças e uma rotina para usar o site |
+| Glossário | Siglas e termos, com busca. Os textos ficam em `site/glossario.json` |
+| Ferramentas | Extrai IPs, domínios, links, e-mails, hashes e CVEs de um texto e monta uma busca para o Splunk. Tudo roda no navegador |
+
+## Recursos do painel
 
 - **O que importa hoje:** até 5 casos das últimas 24 horas. Contam pontos a exploração confirmada, zero-day, ransomware, CVSS a partir de 9 e a quantidade de fontes. O motivo aparece em cada item. A regra está em `destacar`, no `coletor.py`.
 - **Meus termos:** cada pessoa cadastra o que acompanha. A lista fica só no navegador e não vai para o repositório.

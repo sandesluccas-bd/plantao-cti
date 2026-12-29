@@ -4,6 +4,17 @@ const NOMES = {
   malware: "Malware", apt: "APT e espionagem", vazamentos: "Vazamentos e ataques",
   vulnerabilidades: "Vulnerabilidades", atualizacoes: "Atualizações", geral: "Outras notícias",
 };
+const EXPLICA = {
+  exploradas: "Falhas que já foram usadas em ataques reais, segundo a CISA. São as primeiras a corrigir.",
+  ransomware: "Ataques que bloqueiam os arquivos da vítima, ou ameaçam divulgar os dados, e cobram resgate.",
+  phishing: "Golpes que enganam a pessoa por e-mail, telefone, mensagem ou página falsa.",
+  malware: "Programas maliciosos, como ladrões de senha, trojans e backdoors.",
+  apt: "Grupos com muitos recursos, em geral ligados a governos, que espionam e ficam muito tempo no alvo.",
+  vazamentos: "Empresas invadidas e dados expostos.",
+  vulnerabilidades: "Falhas em programas e equipamentos. Estar aqui não quer dizer que já haja ataques.",
+  atualizacoes: "Correções publicadas pelos fabricantes.",
+  geral: "Mercado, pesquisa, leis e o que não se encaixa nas outras categorias.",
+};
 const POR_PAGINA = 60;
 // Fontes que publicam em lote. No "Tudo", ficam recolhidas para não esconder as notícias.
 const LOTES = {
@@ -27,8 +38,12 @@ const simples = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerC
 
 let dados = null, categoria = "tudo", limite = POR_PAGINA;
 const visitaAnterior = guardar.ler("ultima-visita");
-const pedida = decodeURIComponent(location.hash.slice(1));
-if (Object.hasOwn(NOMES, pedida)) categoria = pedida;
+function doEndereco() {
+  let pedida = "";
+  try { pedida = decodeURIComponent(location.hash.slice(1)); } catch { /* endereço inválido abre em Tudo */ }
+  categoria = Object.hasOwn(NOMES, pedida) ? pedida : "tudo";
+}
+doEndereco();
 
 const hora = d => d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 // Itens só com o dia (CISA) ficam na data do calendário, sem converter o fuso.
@@ -216,7 +231,7 @@ function desenharAlerta(mostrar) {
 }
 function escolher(c) {
   categoria = c; limite = POR_PAGINA;
-  history.replaceState(null, "", "#" + c);
+  history.replaceState(null, "", c === "tudo" ? location.pathname : "#" + c);
   desenhar();
 }
 
@@ -263,6 +278,12 @@ function desenhar() {
   const emLote = i => resumido && Object.hasOwn(LOTES, i.fonte);
 
   const partes = [], dias = new Map();
+  if (EXPLICA[categoria]) {
+    const p = el("p", "explica", EXPLICA[categoria] + " "), a = el("a", "", "Ver glossário");
+    a.href = "glossario.html";
+    p.append(a);
+    partes.push(p);
+  }
   let soltos = 0, faltam = false;
   for (const i of feed) {
     const d = diaDe(i), k = chaveDia(d);
@@ -330,5 +351,6 @@ $("termos-form").addEventListener("submit", e => {
 });
 $("alerta-todas").onclick = () => { escolher("exploradas"); $("lista").focus({ preventScroll: true }); scrollTo(0, 0); };
 $("busca").addEventListener("input", () => { limite = POR_PAGINA; desenhar(); });
+addEventListener("hashchange", () => { doEndereco(); limite = POR_PAGINA; desenhar(); });
 carregar();
 setInterval(carregar, 5 * 60 * 1000);
