@@ -5,6 +5,13 @@ const NOMES = {
   vulnerabilidades: "Vulnerabilidades", atualizacoes: "Atualizações", geral: "Outras notícias",
 };
 const POR_PAGINA = 60;
+// Fontes que publicam em lote. No "Tudo", ficam recolhidas para não esconder as notícias.
+const LOTES = {
+  "NVD": ["CVE crítica", "CVEs críticas"],
+  "Microsoft MSRC": ["aviso da Microsoft", "avisos da Microsoft"],
+  "Ubuntu": ["aviso do Ubuntu", "avisos do Ubuntu"],
+};
+const KEV = "CISA KEV", NO_ALERTA = 4;
 const $ = id => document.getElementById(id);
 const el = (tag, classe, texto) => {
   const n = document.createElement(tag);
@@ -38,23 +45,96 @@ function nomeDia(d) {
 const contem = (i, termo) => !termo || simples(`${i.titulo} ${i.resumo} ${i.fonte}`).includes(termo);
 const naCategoria = (i, c) => c === "tudo" || i.categorias.includes(c);
 
-function cartao(i) {
-  const li = el("li"), art = el("article"), corpo = el("div");
-  if (visitaAnterior && i.data > visitaAnterior) art.className = "novo";
-  const quando = el("time", "", i.so_dia ? "" : hora(new Date(i.data)));
-  quando.dateTime = i.data;
-  const h = el("h3"), a = el("a", "", i.titulo);
+function icone(cat) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg"), use = document.createElementNS(ns, "use");
+  use.setAttribute("href", "#i-" + cat);
+  svg.setAttribute("aria-hidden", "true");
+  svg.append(use);
+  return svg;
+}
+// "CVE-2026-1: descrição" vira número e texto separados, para não repetir a descrição.
+function partir(i) {
+  const m = /^(CVE-\d{4}-\d+): (.+)$/.exec(i.titulo);
+  if (!m) return { titulo: i.titulo, texto: i.resumo };
+  if (i.fonte === "NVD") return { titulo: m[1], texto: i.resumo };
+  return { titulo: m[2].replace(/ Vulnerability$/, ""), texto: i.resumo, cve: m[1] };
+}
+function link(i, texto) {
+  const a = el("a", "", texto);
   if (/^https?:\/\//.test(i.link)) a.href = i.link;
   a.target = "_blank"; a.rel = "noopener noreferrer";
   if (i.idioma === "en") a.lang = "en";
-  h.append(a); corpo.append(h);
-  if (i.resumo) { const p = el("p", "resumo", i.resumo); if (i.idioma === "en") p.lang = "en"; corpo.append(p); }
+  return a;
+}
+function prazo(i) {
+  const dia = i.prazo.split("-").reverse().slice(0, 2).join("/");
+  const h = new Date(), hoje = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, "0")}-${String(h.getDate()).padStart(2, "0")}`;
+  const venceu = i.prazo < hoje;
+  return el("span", venceu ? "prazo vencido" : "prazo", venceu ? `Prazo venceu em ${dia}` : `Corrigir até ${dia}`);
+}
+const nota = i => el("span", "cvss", `CVSS ${i.cvss.toFixed(1)}`);
+
+function cartao(i) {
+  const cat = i.categorias.includes(categoria) ? categoria : i.categorias[0];
+  const p = partir(i), li = el("li"), art = el("article", "c-" + cat), corpo = el("div");
+  if (visitaAnterior && i.data > visitaAnterior) art.classList.add("novo");
+  const selo = el("span", "selo");
+  selo.append(icone(cat));
+  const h = el("h3");
+  h.append(link(i, p.titulo));
+  corpo.append(h);
+  if (p.texto) { const r = el("p", "resumo", p.texto); if (i.idioma === "en") r.lang = "en"; corpo.append(r); }
   const info = el("p", "dados");
-  info.append(el("b", "", i.fonte), el("span", "", i.categorias.map(c => NOMES[c] || c).join(", ")));
-  if (i.cvss) info.append(el("span", "nota grave", `CVSS ${i.cvss.toFixed(1)}`));
-  if (i.prazo) info.append(el("span", "grave", `Corrigir até ${i.prazo.split("-").reverse().join("/")}`));
-  corpo.append(info); art.append(quando, corpo); li.append(art);
+  info.append(...[cat, ...i.categorias.filter(c => c !== cat)].map(c => el("span", "tipo c-" + c, NOMES[c] || c)));
+  info.append(el("span", "", i.fonte));
+  if (!i.so_dia) { const t = el("time", "", hora(new Date(i.data))); t.dateTime = i.data; info.append(t); }
+  if (p.cve) info.append(el("span", "", p.cve));
+  if (i.cvss) info.append(nota(i));
+  if (i.prazo) info.append(prazo(i));
+  corpo.append(info); art.append(selo, corpo); li.append(art);
   return li;
+}
+
+const abertos = new Set();
+function lote(fonte, itens, dia) {
+  const chave = fonte + dia, d = el("details", "lote c-" + itens[0].categorias[0]), s = el("summary"), selo = el("span", "selo");
+  selo.append(icone(itens[0].categorias[0]));
+  s.append(selo, el("b", "", `${itens.length} ${LOTES[fonte][itens.length === 1 ? 0 : 1]}`), el("span", "abrir"));
+  d.open = abertos.has(chave);
+  d.ontoggle = () => abertos[d.open ? "add" : "delete"](chave);
+  const ol = el("ol");
+  for (const i of itens) {
+    const p = partir(i), li = el("li"), h = el("h3");
+    h.append(link(i, p.titulo));
+    if (i.cvss) h.append(nota(i));
+    li.append(h);
+    if (p.texto) { const r = el("p", "resumo", p.texto); if (i.idioma === "en") r.lang = "en"; li.append(r); }
+    ol.append(li);
+  }
+  d.append(s, ol);
+  return d;
+}
+
+function desenharAlerta(mostrar) {
+  const kev = dados.itens.filter(i => i.fonte === KEV);
+  mostrar = mostrar && kev.length > 0;
+  $("alerta").hidden = !mostrar;
+  $("corpo").classList.toggle("com-alerta", mostrar);
+  if (!mostrar) return;
+  $("alerta-lista").replaceChildren(...kev.slice(0, NO_ALERTA).map(i => {
+    const p = partir(i), li = el("li"), h = el("h3");
+    h.append(link(i, p.titulo));
+    li.append(h, el("p", "", p.cve || ""));
+    if (i.prazo) li.append(prazo(i));
+    return li;
+  }));
+  $("alerta-todas").textContent = `Ver as ${kev.length} falhas`;
+}
+function escolher(c) {
+  categoria = c; limite = POR_PAGINA;
+  history.replaceState(null, "", "#" + c);
+  desenhar();
 }
 
 function desenharRitmo(itens) {
@@ -83,29 +163,40 @@ function desenhar() {
     const b = el("button");
     b.type = "button"; b.dataset.cat = c;
     b.setAttribute("aria-pressed", String(c === categoria));
-    b.append(el("span", "", NOMES[c]), el("span", "", achados.filter(i => naCategoria(i, c)).length));
-    b.onclick = () => { categoria = c; limite = POR_PAGINA; history.replaceState(null, "", "#" + c); desenhar(); };
+    b.className = "c-" + c;
+    b.append(icone(c), el("span", "", NOMES[c]), el("span", "", achados.filter(i => naCategoria(i, c)).length));
+    b.onclick = () => escolher(c);
     return b;
   }));
   if (foco) document.querySelector(`[data-cat="${foco}"]`)?.focus({ preventScroll: true });
   const itens = achados.filter(i => naCategoria(i, categoria));
   desenharRitmo(itens);
 
-  const partes = [];
-  let dia = null, ol = null;
-  for (const i of itens.slice(0, limite)) {
-    const d = diaDe(i);
-    if (chaveDia(d) !== dia) {
-      dia = chaveDia(d); ol = el("ol");
-      partes.push(el("h2", "", nomeDia(d)), ol);
-    }
-    ol.append(cartao(i));
+  const resumido = categoria === "tudo" && !termo;
+  desenharAlerta(resumido);
+  const feed = resumido ? itens.filter(i => i.fonte !== KEV) : itens;
+  const emLote = i => resumido && Object.hasOwn(LOTES, i.fonte);
+
+  const partes = [], dias = new Map();
+  let soltos = 0, faltam = false;
+  for (const i of feed) {
+    const d = diaDe(i), k = chaveDia(d);
+    if (!emLote(i) && soltos >= limite) { faltam = true; break; }
+    if (!dias.has(k)) dias.set(k, { data: d, itens: [], lotes: {} });
+    const g = dias.get(k);
+    if (emLote(i)) (g.lotes[i.fonte] ??= []).push(i);
+    else { g.itens.push(i); soltos++; }
+  }
+  for (const [k, g] of dias) {
+    partes.push(el("h2", "", nomeDia(g.data)));
+    if (g.itens.length) { const ol = el("ol", "feed"); ol.append(...g.itens.map(cartao)); partes.push(ol); }
+    partes.push(...Object.entries(g.lotes).map(([f, l]) => lote(f, l, k)));
   }
   if (!itens.length) partes.push(el("p", "vazio", !dados.atualizado
     ? "Ainda não houve coleta. No GitHub, abra Actions, escolha Atualizar painel e clique em Run workflow."
     : termo ? "Nada encontrado para essa busca. Tente outro termo ou volte para Tudo."
     : "Nenhuma notícia desse tipo nos últimos dias."));
-  if (itens.length > limite) {
+  if (faltam) {
     const b = el("button", "mais", "Mostrar mais notícias");
     b.type = "button"; b.onclick = () => { limite += POR_PAGINA; desenhar(); };
     partes.push(b);
@@ -141,6 +232,7 @@ async function carregar() {
     if (!dados) $("estado").textContent = "Não foi possível carregar as notícias. Verifique a conexão e recarregue a página.";
   }
 }
+$("alerta-todas").onclick = () => { escolher("exploradas"); $("lista").focus({ preventScroll: true }); scrollTo(0, 0); };
 $("busca").addEventListener("input", () => { limite = POR_PAGINA; desenhar(); });
 carregar();
 setInterval(carregar, 5 * 60 * 1000);
