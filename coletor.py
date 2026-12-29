@@ -237,7 +237,7 @@ usuarios vazamento vulnerabilidade""".split())
 FREQUENTES = set("""adobe amazon android anthropic apache apple brasil brazil canada chatgpt china chinese chrome cisa
 cisco claude coreia dutch edge europe facebook firefox fortinet france gemini germany github google india intel iphone
 israel japan kaspersky korea linux macos meta microsoft mozilla office openai oracle russia russian samsung singapore
-spain telegram ubuntu ukraine vmware whatsapp windows wordpress youtube debian docker python kali norte node quantum post""".split())
+spain telegram ubuntu ukraine vmware whatsapp windows wordpress youtube debian docker python kali norte node quantum post iphones ipad ipados macs""".split())
 
 
 def _palavras(titulo):
