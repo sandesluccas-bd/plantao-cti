@@ -124,6 +124,13 @@ def baixar(url, tentativas=2):
             time.sleep(5)
 
 
+CVE = re.compile(r"CVE-\d{4}-\d{4,}", re.I)
+
+
+def achar_cves(texto, limite=10):
+    return list(dict.fromkeys(c.upper() for c in CVE.findall(texto)))[:limite]
+
+
 def item(fonte, titulo, link, data, resumo="", tags=(), categorias=None, **extra):
     link = link_seguro(link)
     titulo = limpar(titulo)
@@ -132,6 +139,9 @@ def item(fonte, titulo, link, data, resumo="", tags=(), categorias=None, **extra
     resumo = limpar(resumo)
     if categorias is None:
         categorias = [fonte["categoria"]] if fonte.get("categoria") else classificar(titulo, tags, resumo)
+    cves = achar_cves(titulo + " " + resumo)
+    if cves:
+        extra["cves"] = cves
     return {"id": hashlib.sha256((extra.pop("chave", None) or link).encode()).hexdigest()[:16],
             "titulo": titulo, "link": link, "data": data.isoformat(timespec="seconds"),
             "resumo": encurtar(resumo), "fonte": fonte["nome"], "idioma": fonte["idioma"],
@@ -170,6 +180,9 @@ def ler_kev(fonte, corpo, agora):
     saida = []
     for v in json.loads(corpo)["vulnerabilities"]:
         cve = v["cveID"]
+        DETALHES.setdefault(cve, {})["kev"] = {
+            "nome": v["vulnerabilityName"], "desde": v["dateAdded"], "prazo": v.get("dueDate"),
+            "ransomware": v.get("knownRansomwareCampaignUse") == "Known"}
         cats = ["exploradas"] + (["ransomware"] if v.get("knownRansomwareCampaignUse") == "Known" else [])
         saida.append(item(fonte, f"{cve}: {v['vulnerabilityName']}", f"https://nvd.nist.gov/vuln/detail/{cve}",
                           ler_data(v["dateAdded"]), v.get("shortDescription", ""), categorias=cats,
@@ -183,6 +196,21 @@ def nota_cvss(cve):
     return max(notas, default=None)
 
 
+DETALHES = {}  # o que se sabe de cada CVE, usado na página de CVE
+
+
+def detalhar(cve):
+    """Resume o registro do NVD: texto, nota, vetor e tipo de falha."""
+    melhor = max((m["cvssData"] for chave, lista in cve.get("metrics", {}).items()
+                  if chave.startswith(("cvssMetricV3", "cvssMetricV4")) for m in lista),
+                 key=lambda d: d["baseScore"], default={})
+    tipos = {d["value"] for w in cve.get("weaknesses", []) for d in w["description"] if d["value"].startswith("CWE-")}
+    texto = next((d["value"] for d in cve.get("descriptions", []) if d["lang"] == "en"), "")
+    return {"texto": encurtar(limpar(texto), 900), "publicada": cve.get("published", "")[:10],
+            "cvss": melhor.get("baseScore"), "vetor": melhor.get("vectorString"), "cwe": sorted(tipos)[:4],
+            "estado": cve.get("vulnStatus")}
+
+
 def ler_nvd(fonte, corpo, agora):
     saida = []
     for v in json.loads(corpo)["vulnerabilities"]:
@@ -191,6 +219,7 @@ def ler_nvd(fonte, corpo, agora):
         if nota is None or nota < fonte["nota_minima"] or cve.get("vulnStatus") == "Rejected":
             continue
         texto = next((d["value"] for d in cve["descriptions"] if d["lang"] == "en"), "")
+        DETALHES.setdefault(cve["id"], {}).update(detalhar(cve), consultada=agora.isoformat(timespec="seconds"))
         saida.append(item(fonte, f"{cve['id']}: {encurtar(limpar(texto), 90)}",
                           f"https://nvd.nist.gov/vuln/detail/{cve['id']}", ler_data(cve["published"]), texto,
                           categorias=["vulnerabilidades"], chave="nvd:" + cve["id"], cvss=nota))
@@ -217,7 +246,6 @@ def coletar(fonte, agora):
 # --- Mesma notícia em fontes diferentes ---
 
 RESUMAO = re.compile(r"\b(recap|threatsday|in other news|weekly|wrapped|resumo da semana)\b", re.I)
-CVE = re.compile(r"CVE-\d{4}-\d{4,}", re.I)
 # Palavras que aparecem em qualquer notícia da área: não provam que duas falam do mesmo caso.
 COMUNS = set("""about access account accounts active admin affecting after against allow allows amid attack attacker
 attackers attacks authentication banking breach breached breaches bypass card christmas cloud code command commands
@@ -348,16 +376,64 @@ def destacar(itens, agora, quantos=5):
     return [p[2] for p in pontuados[:quantos]]
 
 
-def carregar_anterior():
+# --- Página de CVE ---
+
+def completar_cves(lista, anteriores, fontes, agora, por_vez=8):
+    """Junta nota, exploração e EPSS das CVEs citadas no painel. Consulta poucas por vez, pelo limite do NVD."""
+    citadas = {}
+    for i in lista:
+        for c in i.get("cves") or achar_cves(i["titulo"] + " " + i["resumo"]):
+            citadas.setdefault(c, set()).add(i["fonte"])
+    saida = {}
+    for c in citadas:
+        antiga = {k: v for k, v in anteriores.get(c, {}).items() if k != "kev" or "CISA KEV" not in fontes}
+        saida[c] = {**antiga, **DETALHES.get(c, {})}
+
+    def vencida(c):
+        """Nunca consultada, ou ainda sem nota e consultada há mais de um dia."""
+        quando = saida[c].get("consultada")
+        return not quando or (saida[c].get("cvss") is None and ler_data(quando) < agora - timedelta(days=1))
+
+    # Primeiro as que aparecem em notícia ou já estão em exploração. Avisos em lote ficam para o fim.
+    fila = sorted((c for c in citadas if vencida(c)),
+                  key=lambda c: (citadas[c] <= {"Microsoft MSRC", "Ubuntu"}, "kev" not in saida[c], c))
+    feitas = 0
+    for c in fila[:por_vez]:
+        time.sleep(7)
+        try:
+            achadas = json.loads(baixar("https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=" + c, tentativas=1))
+        except (OSError, ValueError) as e:
+            print(f"NVD parou em {c}: {type(e).__name__}")
+            break
+        for v in achadas.get("vulnerabilities", []):
+            saida[c].update(detalhar(v["cve"]))
+        saida[c]["consultada"] = agora.isoformat(timespec="seconds")
+        feitas += 1
+    com_epss, ids = 0, sorted(saida)
+    for n in range(0, len(ids), 80):
+        try:
+            consulta = urllib.parse.urlencode({"cve": ",".join(ids[n:n + 80]), "limit": 100})
+            for linha in json.loads(baixar("https://api.first.org/data/v1/epss?" + consulta, tentativas=1))["data"]:
+                if linha["cve"] in saida:
+                    saida[linha["cve"]].update(epss=float(linha["epss"]), percentil=float(linha["percentile"]))
+                    com_epss += 1
+        except (OSError, ValueError, KeyError) as e:
+            print(f"EPSS sem resposta: {type(e).__name__}")
+            break
+    print(f"{len(saida)} CVEs, {feitas} consultadas agora, {max(0, len(fila) - feitas)} na fila, {com_epss} com EPSS")
+    return saida
+
+
+def carregar_anterior(nome="dados.json"):
     """Usa os dados já publicados no site. Se não houver, usa a cópia do repositório."""
     base = os.environ.get("SITE_URL", "").rstrip("/")
     if base:
         try:
-            return json.loads(baixar(base + "/dados.json", tentativas=1))
+            return json.loads(baixar(f"{base}/{nome}", tentativas=1))
         except (OSError, ValueError) as e:
             print(f"Sem dados publicados para reaproveitar: {e}")
     try:
-        return json.loads(SAIDA.read_text(encoding="utf-8"))
+        return json.loads((SAIDA.parent / nome).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
 
@@ -391,6 +467,9 @@ def main():
                                  "destaques": destacar(lista, agora), "itens": lista},
                                 ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{len(lista)} itens no painel")
+    responderam = {f["nome"] for f in situacao if f["ok"]}
+    cves = completar_cves(lista, carregar_anterior("cves.json"), responderam, agora)
+    (SAIDA.parent / "cves.json").write_text(json.dumps(cves, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
 if __name__ == "__main__":

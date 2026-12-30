@@ -46,7 +46,7 @@ const SITES = {
   sha256: [...HASH, ["MalwareBazaar", v => "https://bazaar.abuse.ch/browse.php?search=" + encodeURIComponent("sha256:" + v)]],
   sha1: HASH,
   md5: [...HASH, ["MalwareBazaar", v => "https://bazaar.abuse.ch/browse.php?search=" + encodeURIComponent("md5:" + v)]],
-  cve: [["NVD", v => "https://nvd.nist.gov/vuln/detail/" + v], ["CVE.org", v => "https://www.cve.org/CVERecord?id=" + v]],
+  cve: [["Plantão CTI", v => "cve.html#" + v], ["NVD", v => "https://nvd.nist.gov/vuln/detail/" + v], ["CVE.org", v => "https://www.cve.org/CVERecord?id=" + v]],
 };
 function montarSpl(r) {
   const alvos = [...r.ip.filter(i => !interno(i)), ...r.dominio, ...r.email, ...r.sha256, ...r.sha1, ...r.md5].map(v => `"${v}"`);

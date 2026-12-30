@@ -87,6 +87,24 @@ class Coletor(unittest.TestCase):
         self.assertEqual([d["id"] for d in destaques], ["b"])
         self.assertEqual(destaques[0]["motivos"], ["Em exploração", "Zero-day"])
 
+    def test_pagina_de_cve_junta_tudo(self):
+        from unittest import mock
+        nvd = {"vulnerabilities": [{"cve": {"id": "CVE-2026-10001", "published": "2026-12-20T00:00:00.000", "vulnStatus": "Analyzed",
+               "descriptions": [{"lang": "en", "value": "Falha."}], "weaknesses": [{"description": [{"value": "CWE-89"}]}],
+               "metrics": {"cvssMetricV31": [{"cvssData": {"baseScore": 9.8, "vectorString": "CVSS:3.1/AV:N"}}]}}}]}
+        epss = {"data": [{"cve": "CVE-2026-10001", "epss": "0.42", "percentile": "0.97"}]}
+        responde = lambda url, tentativas=1: json.dumps(epss if "first.org" in url else nvd)
+        itens = [self.noticia("a", "Hackers exploit cve-2026-10001", "A")]
+        with mock.patch.object(c, "baixar", responde), mock.patch.object(c.time, "sleep"):
+            r = c.completar_cves(itens, {}, set(), AGORA)["CVE-2026-10001"]
+        self.assertEqual((r["cvss"], r["epss"], r["cwe"]), (9.8, 0.42, ["CWE-89"]))
+
+    def test_cve_continua_sem_os_servicos(self):
+        from unittest import mock
+        with mock.patch.object(c, "baixar", side_effect=OSError), mock.patch.object(c.time, "sleep"):
+            r = c.completar_cves([self.noticia("a", "CVE-2026-10002", "A")], {"CVE-2026-10002": {"cvss": 8.1}}, set(), AGORA)
+        self.assertEqual(r["CVE-2026-10002"]["cvss"], 8.1)
+
 
 if __name__ == "__main__":
     unittest.main()

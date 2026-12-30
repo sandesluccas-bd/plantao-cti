@@ -39,7 +39,8 @@ Se uma fonte cair, as outras continuam, e o rodapé do site mostra qual está se
 | Securelist, Unit 42, Cisco Talos | Pesquisas e campanhas |
 | Microsoft MSRC, Ubuntu | Atualizações de sistema |
 | CISA KEV | Falhas com exploração confirmada e prazo de correção |
-| NVD | CVEs novas com CVSS 9.0 ou mais |
+| NVD | CVEs novas com CVSS 9.0 ou mais, e os detalhes das CVEs citadas (8 por coleta, pelo limite do serviço) |
+| EPSS (FIRST) | Chance de cada falha ser explorada em 30 dias |
 
 Para incluir um site, adicione uma linha em `fontes.json`:
 
@@ -54,6 +55,8 @@ Com `"categoria": "malware"`, tudo daquela fonte vai para uma categoria fixa.
 | Página | O que tem |
 |---|---|
 | Notícias | O painel, com busca, categorias e destaques |
+| CVEs | Prioridade, nota, exploração, EPSS e notícias de cada falha citada nos últimos 14 dias |
+| Sugestões | Monta a mensagem e abre o WhatsApp. O site não recebe nem guarda nada |
 | CTI | O que é inteligência de ameaças e uma rotina para usar o site |
 | Glossário | Siglas e termos, com busca. Os textos ficam em `site/glossario.json` |
 | Ferramentas | Extrai IPs, domínios, links, e-mails, hashes e CVEs de um texto e monta uma busca para o Splunk. Tudo roda no navegador |
@@ -61,7 +64,7 @@ Com `"categoria": "malware"`, tudo daquela fonte vai para uma categoria fixa.
 ## Recursos do painel
 
 - **O que importa hoje:** até 5 casos das últimas 24 horas. Contam pontos a exploração confirmada, zero-day, ransomware, CVSS a partir de 9 e a quantidade de fontes. O motivo aparece em cada item. A regra está em `destacar`, no `coletor.py`.
-- **Meus termos:** cada pessoa cadastra o que acompanha. A lista fica só no navegador e não vai para o repositório.
+- **Meus termos:** cada pessoa cadastra o que acompanha. A lista fica só no navegador e não vai para o repositório. A busca aceita plural e pares em português e inglês (`PARES`, no `painel.js`).
 - **Notícias repetidas:** o mesmo caso em fontes diferentes vira um item, com os outros links em "Também em". A regra está em `agrupar`.
 
 ## Categorias

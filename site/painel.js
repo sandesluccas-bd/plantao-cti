@@ -62,10 +62,43 @@ const contem = (i, termo) => !termo || i.busca.includes(termo);
 // Termos que a pessoa acompanha. Ficam só no navegador dela.
 let termos = [];
 try { termos = JSON.parse(guardar.ler("termos") || "[]").filter(t => typeof t === "string").slice(0, 50); } catch { termos = []; }
-const achaTermo = (i, t) => {
-  const alvo = simples(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(^|[^a-z0-9])${alvo}($|[^a-z0-9])`).test(i.busca);
+// Pares em português e inglês das palavras mais comuns.
+const PARES = [["banco", "bank", "banking"], ["vazamento", "breach", "leak"], ["senha", "password", "credencial", "credential"],
+  ["golpe", "scam", "fraude", "fraud"], ["falha", "vulnerabilidade", "flaw", "vulnerability"], ["cartao", "card"], ["nuvem", "cloud"],
+  ["brasil", "brazil", "brasileiro", "brazilian"], ["ataque", "attack"], ["roubo", "theft"], ["pagamento", "payment"],
+  ["saude", "health", "healthcare"], ["governo", "government"], ["celular", "smartphone"], ["roteador", "router"], ["navegador", "browser"]];
+const GRUPOS = {
+  "Bancos e pagamentos": ["banco", "cartão", "pagamento", "Pix", "SWIFT"],
+  "Microsoft": ["Microsoft", "Windows", "Exchange", "SharePoint", "Active Directory", "Entra ID"],
+  "Rede e VPN": ["Fortinet", "Palo Alto", "Cisco", "Citrix", "SonicWall", "Ivanti"],
+  "Nuvem e SaaS": ["Salesforce", "ServiceNow", "Okta", "AWS", "Azure", "Google Cloud"],
+  "Desenvolvimento": ["npm", "PyPI", "GitHub", "Docker", "Kubernetes", "Jenkins"],
+  "Brasil": ["Brasil"],
 };
+const escapar = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const palavras = t => simples(t).replace(/\s+/g, " ").trim();
+// Aceita singular e plural: banco e bancos, cartão e cartões, vulnerability e vulnerabilities.
+function flexionar(p) {
+  if (p.length < 4 || /[^a-z]/.test(p)) return escapar(p);
+  if (/oes$/.test(p)) p = p.slice(0, -3) + "ao"; else if (/ies$/.test(p)) p = p.slice(0, -3) + "y"; else if (/[^s]s$/.test(p) && p.length > 4) p = p.slice(0, -1);
+  if (p.endsWith("ao")) return p.slice(0, -2) + "(?:ao|aos|oes|aes)";
+  if (/[^aeiou]y$/.test(p)) return p.slice(0, -1) + "(?:y|ies)";
+  if (/[aeiou]l$/.test(p)) return p.slice(0, -1) + "(?:l|ls|is)";
+  if (p.endsWith("m")) return p.slice(0, -1) + "(?:m|ms|ns)";
+  return p + "(?:s|es)?";
+}
+const padroes = new Map();
+function padrao(t) {
+  if (!padroes.has(t)) {
+    const base = palavras(t), um = p => p.split(" ").map((x, n, l) => n === l.length - 1 ? flexionar(x) : escapar(x)).join("[\\s-]+");
+    const par = PARES.find(l => l.some(x => new RegExp(`^${flexionar(x)}$`).test(base))) || [base];
+    // "Banco de dados" não é banco.
+    const formas = [...new Set([base, ...par])].map(p => um(p) + (p === "banco" ? "(?! de dados)" : ""));
+    padroes.set(t, new RegExp(`(?:^|[^a-z0-9])(?:${formas.join("|")})(?![a-z0-9])`));
+  }
+  return padroes.get(t);
+}
+const achaTermo = (i, t) => padrao(t).test(i.busca);
 const marcar = () => dados?.itens.forEach(i => { i.meus = termos.filter(t => achaTermo(i, t)); });
 const naCategoria = (i, c) => c === "tudo" || (c === "meus" ? i.meus.length > 0 : i.categorias.includes(c));
 
@@ -109,6 +142,11 @@ function link(i, texto) {
   if (i.idioma === "en") a.lang = "en";
   return a;
 }
+function linkCve(id, texto) {
+  const a = el("a", "ver-cve", texto || id);
+  a.href = "cve.html#" + id;
+  return a;
+}
 function prazo(i) {
   const dia = i.prazo.split("-").reverse().slice(0, 2).join("/");
   const h = new Date(), hoje = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, "0")}-${String(h.getDate()).padStart(2, "0")}`;
@@ -124,14 +162,14 @@ function cartao(i) {
   const selo = el("span", "selo");
   selo.append(icone(cat));
   const h = el("h3");
-  h.append(link(i, p.titulo));
+  h.append(i.fonte === "NVD" ? linkCve(p.titulo) : link(i, p.titulo));
   corpo.append(h);
   if (p.texto) { const r = el("p", "resumo", p.texto); if (i.idioma === "en") r.lang = "en"; corpo.append(r); }
   const info = el("p", "dados");
   info.append(...[cat, ...i.categorias.filter(c => c !== cat)].map(c => el("span", "tipo c-" + c, NOMES[c] || c)));
   info.append(el("span", "", i.fonte));
   if (!i.so_dia) { const t = el("time", "", hora(new Date(i.data))); t.dateTime = i.data; info.append(t); }
-  if (p.cve) info.append(el("span", "", p.cve));
+  if (i.fonte !== "NVD") info.append(...[...new Set([p.cve, ...(i.cves || [])])].filter(Boolean).slice(0, 3).map(c => linkCve(c)));
   if (i.cvss) info.append(nota(i));
   if (i.prazo) info.append(prazo(i));
   for (const t of i.meus) info.append(el("span", "meu", t));
@@ -182,9 +220,21 @@ function salvarTermos() {
   $("termos-aviso").textContent = salvou ? "" : "Este navegador não permite salvar. A lista vale só até você fechar a página.";
   marcar(); desenhar();
 }
+function juntarTermos(novos) {
+  for (const t of novos.map(t => t.trim().slice(0, 40)).filter(t => t.length > 1))
+    if (termos.length < 50 && !termos.some(x => palavras(x) === palavras(t))) termos.push(t);
+  salvarTermos();
+}
 function desenharTermos(mostrar) {
   $("termos").hidden = !mostrar;
   if (!mostrar) return;
+  $("termos-grupos").replaceChildren(...Object.entries(GRUPOS).filter(([, l]) => !l.every(t => termos.some(x => palavras(x) === palavras(t)))).map(([nome, l]) => {
+    const b = el("button", "mais", nome);
+    b.type = "button"; b.title = l.join(", ");
+    b.setAttribute("aria-label", `Adicionar ${nome}: ${l.join(", ")}`);
+    b.onclick = () => juntarTermos(l);
+    return b;
+  }));
   $("termos-lista").replaceChildren(...termos.map(t => {
     const li = el("li"), b = el("button", "", "Remover");
     b.type = "button"; b.setAttribute("aria-label", `Remover ${t}`);
@@ -204,7 +254,7 @@ function lote(fonte, itens, dia) {
   const ol = el("ol");
   for (const i of itens) {
     const p = partir(i), li = el("li"), h = el("h3");
-    h.append(link(i, p.titulo));
+    h.append(i.fonte === "NVD" ? linkCve(p.titulo) : link(i, p.titulo));
     if (i.cvss) h.append(nota(i));
     li.append(h);
     if (p.texto) { const r = el("p", "resumo", p.texto); if (i.idioma === "en") r.lang = "en"; li.append(r); }
@@ -222,7 +272,7 @@ function desenharAlerta(mostrar) {
   if (!mostrar) return;
   $("alerta-lista").replaceChildren(...kev.slice(0, NO_ALERTA).map(i => {
     const p = partir(i), li = el("li"), h = el("h3");
-    h.append(link(i, p.titulo));
+    h.append(p.cve ? linkCve(p.cve, p.titulo) : link(i, p.titulo));
     li.append(h, el("p", "", p.cve || ""));
     if (i.prazo) li.append(prazo(i));
     return li;
@@ -367,10 +417,9 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) carr
 $("termos-form").addEventListener("submit", e => {
   e.preventDefault();
   if (!dados) return;
-  for (const t of $("termo").value.split(",").map(t => t.trim()).filter(t => t.length > 1))
-    if (termos.length < 50 && !termos.some(x => simples(x) === simples(t))) termos.push(t);
+  const novos = $("termo").value.split(",");
   $("termo").value = "";
-  salvarTermos();
+  juntarTermos(novos);
 });
 $("alerta-todas").onclick = () => { escolher("exploradas"); $("lista").focus({ preventScroll: true }); scrollTo(0, 0); };
 $("busca").addEventListener("input", () => { limite = POR_PAGINA; desenhar(); });

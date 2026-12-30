@@ -16,9 +16,11 @@
 <header>
   <nav class="menu" aria-label="Páginas">
     <a href="./" aria-current="page">Notícias</a>
+    <a href="cve.html">CVEs</a>
     <a href="cti.html">CTI</a>
     <a href="glossario.html">Glossário</a>
     <a href="ferramentas.html">Ferramentas</a>
+    <a href="sugestoes.html">Sugestões</a>
   </nav>
   <div class="topo">
     <div class="marca">
@@ -52,11 +54,14 @@
     <p>Produtos, empresas e grupos que você acompanha. A lista fica salva só neste navegador.</p>
     <form id="termos-form">
       <label class="oculto" for="termo">Novo termo</label>
-      <input id="termo" type="text" maxlength="40" autocomplete="off" placeholder="Salesforce, Fortinet, LockBit">
+      <input id="termo" type="text" maxlength="600" autocomplete="off" placeholder="Salesforce, Fortinet, LockBit">
       <button type="submit" class="cheio">Adicionar</button>
     </form>
     <ul id="termos-lista"></ul>
     <p id="termos-aviso" role="status"></p>
+    <h3>Adicionar um grupo pronto</h3>
+    <div id="termos-grupos" class="acoes"></div>
+    <p class="ajuda">A busca aceita plural e já inclui o par em inglês das palavras mais comuns: "banco" também acha "banks" e "banking".</p>
   </section>
   <main id="lista" tabindex="-1"></main>
 </div>
@@ -67,5 +72,6 @@
   <p>Os trechos vêm dos próprios sites, e o link leva à matéria original. This product uses the NVD API but is not endorsed or certified by the NVD.</p>
 </footer>
 <script src="painel.js"></script>
+<script src="menu.js"></script>
 </body>
 </html>

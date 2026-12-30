@@ -200,7 +200,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--folha);border-r
   aside li{flex:0 0 min(240px,72%);border:1px solid var(--linha);border-radius:8px;padding:12px;scroll-snap-align:start}
 }
 @media(max-width:760px){
-  .menu{padding:8px 8px 0;gap:0;justify-content:space-between}
+  .menu{padding:8px 8px 0;gap:0;overflow-x:auto;scrollbar-width:none}
+  .menu a{flex:none}
   .menu a{padding:0 11px}
   .topo{display:block;padding:14px 16px 14px}
   .pagina{padding:24px 16px 0}
@@ -244,3 +245,30 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--folha);border-r
 #atualizar{font:inherit;font-weight:600;color:#fff;background:none;border:1px solid #fff;border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
 #atualizar:hover{background:#ffffff24}
 #atualizar[aria-disabled=true]{opacity:.7;cursor:progress}
+
+/* CVEs e sugestões */
+.ver-cve{color:var(--link);text-underline-offset:3px}
+h3 .ver-cve{color:inherit}
+#termos h3{margin-top:20px;font-size:1rem}
+#termos .ajuda{font-size:.9375rem;margin-top:14px}
+.linha>div{display:flex;gap:8px;max-width:460px}
+.linha{margin-bottom:36px}
+#conteudo{outline:0;max-width:820px;overflow-wrap:anywhere}
+#conteudo>p{max-width:75ch;margin-top:12px}
+#conteudo>p a:not(.mais){color:var(--link);text-underline-offset:3px}
+#conteudo .numero{font-size:2.25rem;margin:0}
+#conteudo .nome-falha{font-size:1.25rem;font-weight:600;margin-top:4px}
+.veredito{margin-top:20px;border-radius:12px;padding:18px 20px;background:var(--folha);border:2px solid var(--linha)}
+.veredito b{font-size:1.375rem;font-weight:800;line-height:1.2}
+.veredito p{margin-top:4px}
+.veredito.urgente{border-color:var(--exploradas)}.veredito.urgente b{color:var(--exploradas)}
+.veredito.alta{border-color:var(--phishing)}.veredito.alta b{color:var(--phishing)}
+#conteudo .acoes{margin-top:28px}
+a.mais{display:inline-flex;align-items:center;text-decoration:none}
+.lista-cves{margin-top:16px;background:var(--folha);border-radius:12px}
+.lista-cves li{padding:14px 20px}
+.lista-cves li+li{border-top:1px solid var(--linha)}
+.lista-cves a{font-weight:600;font-size:1.0625rem;color:var(--link);text-underline-offset:3px}
+.lista-cves .dados{margin-top:4px}
+select{display:block;font:inherit;color:var(--tinta);background:var(--folha);border:1px solid var(--suave);border-radius:8px;padding:10px 12px;min-height:46px;margin-bottom:18px;max-width:100%}
+#retorno:not(:empty){margin-top:12px;font-weight:600}
