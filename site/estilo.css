@@ -3,16 +3,21 @@
 @font-face{font-family:Fira;font-weight:800;font-display:swap;src:url(fontes/fira-800.woff) format("woff")}
 
 :root{
-  color-scheme:light dark;
-  --topo:#2338c4;--fundo:#eceef8;--folha:#fff;--tinta:#1a1f3d;--suave:#565d80;--linha:#d9dcec;--link:#2338c4;
+  color-scheme:light;--no-topo:#d3ecea;
+  --topo:#0b5c60;--fundo:#e8f0f0;--folha:#fff;--tinta:#10292b;--suave:#4b6466;--linha:#cddcdc;--link:#0b5c60;
   --exploradas:#c22a1c;--ransomware:#a3216f;--phishing:#a05a00;--malware:#7a35c9;--apt:#3d4a8a;
-  --vazamentos:#04719c;--vulnerabilidades:#b8471a;--atualizacoes:#1f7a46;--geral:#5b6178;--tudo:#2338c4;--meus:#8a6100;
+  --vazamentos:#04719c;--vulnerabilidades:#b8471a;--atualizacoes:#1f7a46;--geral:#5b6178;--tudo:#0b5c60;--meus:#8a6100;
 }
-@media(prefers-color-scheme:dark){:root{
-  --topo:#2a3fcb;--fundo:#1b1f38;--folha:#262b4a;--tinta:#eef0ff;--suave:#b0b6d8;--linha:#3a4068;--link:#b3beff;
+@media(prefers-color-scheme:dark){:root:not([data-tema=claro]){
+  color-scheme:dark;  --topo:#0b5c60;--fundo:#13272a;--folha:#1c3639;--tinta:#eef7f6;--suave:#a9c4c6;--linha:#2f5054;--link:#7fded4;
   --exploradas:#ff8f80;--ransomware:#ff8ccb;--phishing:#ffbe5c;--malware:#c9a2ff;--apt:#a8b6ff;
-  --vazamentos:#6fd0f5;--vulnerabilidades:#ffa27a;--atualizacoes:#7bdba0;--geral:#c0c5dc;--tudo:#b3beff;--meus:#ffd45e;
+  --vazamentos:#6fd0f5;--vulnerabilidades:#ffa27a;--atualizacoes:#7bdba0;--geral:#c0c5dc;--tudo:#7fded4;--meus:#ffd45e;
 }}
+:root[data-tema=escuro]{
+  color-scheme:dark;  --topo:#0b5c60;--fundo:#13272a;--folha:#1c3639;--tinta:#eef7f6;--suave:#a9c4c6;--linha:#2f5054;--link:#7fded4;
+  --exploradas:#ff8f80;--ransomware:#ff8ccb;--phishing:#ffbe5c;--malware:#c9a2ff;--apt:#a8b6ff;
+  --vazamentos:#6fd0f5;--vulnerabilidades:#ffa27a;--atualizacoes:#7bdba0;--geral:#c0c5dc;--tudo:#7fded4;--meus:#ffd45e;
+}
 .c-exploradas{--c:var(--exploradas)}.c-ransomware{--c:var(--ransomware)}.c-phishing{--c:var(--phishing)}
 .c-malware{--c:var(--malware)}.c-apt{--c:var(--apt)}.c-vazamentos{--c:var(--vazamentos)}
 .c-vulnerabilidades{--c:var(--vulnerabilidades)}.c-atualizacoes{--c:var(--atualizacoes)}
@@ -33,22 +38,22 @@ header{background:var(--topo);color:#fff}
 .topo{max-width:1440px;margin:0 auto;padding:20px 32px 24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:20px 64px;align-items:end}
 .ritmo{grid-column:2;grid-row:1/3}
 h1{font-size:2.75rem;line-height:1;font-weight:800;letter-spacing:-.03em}
-.marca p{margin-top:8px;color:#dfe4ff}
+.marca p{margin-top:8px;color:var(--no-topo)}
 .marca .falha{color:#ffe08a;font-weight:600}
-input{width:100%;font:inherit;color:#1a1f3d;background:#fff;border:0;border-radius:8px;padding:12px 14px;color-scheme:light}
-input::placeholder{color:#565d80;opacity:1}
+input{width:100%;font:inherit;color:#10292b;background:#fff;border:0;border-radius:8px;padding:12px 14px;color-scheme:light}
+input::placeholder{color:#4b6466;opacity:1}
 header :focus-visible{outline-color:#fff}
 .ritmo h2{font-size:1rem;font-weight:600;margin-bottom:12px}
-#barras{display:flex;align-items:flex-end;gap:4px;height:84px;border-bottom:1px solid #aab5ff}
-#barras i{flex:1;background:#93a1ff;border-radius:2px 2px 0 0}
+#barras{display:flex;align-items:flex-end;gap:4px;height:84px;border-bottom:1px solid #8cc9c5}
+#barras i{flex:1;background:#5fb3ae;border-radius:2px 2px 0 0}
 #barras i.atual{background:#fff}
-.escala{display:flex;justify-content:space-between;color:#dfe4ff;font-size:.875rem;margin-top:4px}
+.escala{display:flex;justify-content:space-between;color:var(--no-topo);font-size:.875rem;margin-top:4px}
 
 /* Menu das páginas */
 .menu{max-width:1440px;margin:0 auto;padding:12px 20px 0;display:flex;gap:4px}
 .menu a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;color:#fff;text-decoration:none;font-weight:600}
 .menu a:hover{background:#ffffff24}
-.menu a[aria-current]{background:#fff;color:#2338c4}
+.menu a[aria-current]{background:#fff;color:var(--topo)}
 
 /* Corpo */
 .corpo{max-width:1440px;margin:0 auto;padding:28px 32px 0;display:grid;grid-template-columns:252px minmax(0,1fr);gap:0 36px;align-items:start}
@@ -145,7 +150,7 @@ footer ul{columns:2;max-width:600px;padding-left:20px;margin:4px 0}
 
 /* Páginas de conteúdo */
 .topo.simples{display:block;padding-bottom:32px}
-.simples p{margin-top:10px;max-width:60ch;color:#dfe4ff;font-size:1.125rem}
+.simples p{margin-top:10px;max-width:60ch;color:var(--no-topo);font-size:1.125rem}
 .pagina{max-width:1440px;padding:36px 32px 0;margin:0 auto}
 .texto{max-width:760px}
 .texto h2,.pagina h2{font-size:1.625rem;line-height:1.2;font-weight:800;letter-spacing:-.015em;margin:44px 0 12px}
@@ -295,3 +300,14 @@ select{display:block;font:inherit;color:var(--tinta);background:var(--folha);bor
   #filtros .caixa{grid-column:1/3}
   #limpar-filtros{grid-column:3/5;justify-self:end}
 }
+
+/* Tema: o ícone mostra a escolha, e o seletor do próprio aparelho abre por cima */
+header{position:relative}
+.topo{position:relative}
+.tema{position:absolute;top:18px;right:32px;width:44px;height:44px;display:grid;place-items:center;border:1px solid #fff;border-radius:8px;color:#fff}
+.tema:hover{background:#ffffff24}
+.tema:focus-within{outline:3px solid #fff;outline-offset:2px}
+.tema select{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;opacity:0;cursor:pointer}
+.tema option{color:#10292b;background:#fff}
+@media(min-width:761px){.topo .tema{top:-44px}}
+@media(max-width:760px){.tema{top:12px;right:16px}}
