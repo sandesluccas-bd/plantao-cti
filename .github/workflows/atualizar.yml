@@ -39,7 +39,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
+      # O GitHub às vezes falha ao publicar. Uma segunda tentativa costuma resolver.
       - id: publicar
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Esperar antes de tentar de novo
+        if: steps.publicar.outcome == 'failure'
+        run: sleep 60
+      - name: Publicar de novo
+        if: steps.publicar.outcome == 'failure'
         uses: actions/deploy-pages@v4
       # Uma cópia por dia: serve de backup e mantém o agendamento ativo,
       # porque o GitHub desliga agendamentos de repositórios parados.
