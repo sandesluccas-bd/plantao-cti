@@ -68,6 +68,20 @@ function ficha(id) {
 function links(id) {
   const p = el("p", "acoes");
   p.append(...[["NVD", "https://nvd.nist.gov/vuln/detail/" + id], ["CVE.org", "https://www.cve.org/CVERecord?id=" + id]].map(([n, u]) => { const a = externo(u, `Ver no ${n}`); a.className = "mais"; return a; }));
+  const c = cves[id];
+  if (c) {
+    const b = el("button", "mais", "Copiar resumo");
+    b.type = "button";
+    b.onclick = async () => {
+      const [, titulo, motivo] = prioridade(c);
+      const texto = [`${id}${c.kev ? `: ${c.kev.nome}` : ""}`, `${titulo}. ${motivo}`,
+        [c.cvss != null && `CVSS ${c.cvss.toFixed(1)}`, c.epss != null && `EPSS ${pct(c.epss)}`, c.kev?.prazo && `prazo da CISA ${dataBr(c.kev.prazo)}`].filter(Boolean).join(", "),
+        "https://nvd.nist.gov/vuln/detail/" + id].filter(Boolean).join("\n");
+      try { await navigator.clipboard.writeText(texto); b.textContent = "Copiado"; } catch { b.textContent = "Não foi possível copiar"; }
+      setTimeout(() => { b.textContent = "Copiar resumo"; }, 1800);
+    };
+    p.append(b);
+  }
   const v = el("a", "mais", "Ver todas"); v.href = "cve.html"; p.append(v);
   return p;
 }

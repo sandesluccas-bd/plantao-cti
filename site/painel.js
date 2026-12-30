@@ -1,6 +1,6 @@
 "use strict";
 const NOMES = {
-  tudo: "Tudo", meus: "Meus termos", exploradas: "Em exploração", ransomware: "Ransomware", phishing: "Phishing e golpes",
+  tudo: "Tudo", meus: "Meus termos", salvos: "Salvos", exploradas: "Em exploração", ransomware: "Ransomware", phishing: "Phishing e golpes",
   malware: "Malware", apt: "APT e espionagem", vazamentos: "Vazamentos e ataques",
   vulnerabilidades: "Vulnerabilidades", atualizacoes: "Atualizações", geral: "Outras notícias",
 };
@@ -100,6 +100,96 @@ function padrao(t) {
 }
 const achaTermo = (i, t) => padrao(t).test(i.busca);
 const marcar = () => dados?.itens.forEach(i => { i.meus = termos.filter(t => achaTermo(i, t)); });
+
+// Salvas e lidas ficam só no navegador. A salva guarda uma cópia, porque o painel apaga notícias depois de 14 dias.
+const lerJson = (k, vazio) => { try { return JSON.parse(guardar.ler(k)) || vazio; } catch { return vazio; } };
+let salvas = lerJson("salvas", []), lidas = new Set(lerJson("lidas", []));
+if (!Array.isArray(salvas)) salvas = [];
+salvas = salvas.filter(x => x && typeof x.id === "string" && typeof x.titulo === "string" && Array.isArray(x.categorias) && x.categorias.length);
+const ids = i => [i.id, ...i.outras.map(o => o.id)];
+const estaLida = i => ids(i).some(x => lidas.has(x));
+const estaSalva = i => ids(i).some(x => salvas.some(s => s.id === x));
+function gravarLista(k, valor) {
+  const texto = JSON.stringify(valor);
+  guardar.gravar(k, texto);
+  return guardar.ler(k) === texto;
+}
+function marcarLida(i, sim) {
+  for (const x of ids(i)) { lidas.delete(x); if (sim) lidas.add(x); }
+  lidas = new Set([...lidas].slice(-3000));
+  gravarLista("lidas", [...lidas]);
+}
+function alternarSalva(i) {
+  const tinha = estaSalva(i), meus = ids(i);
+  salvas = salvas.filter(s => !meus.includes(s.id));
+  if (!tinha) {
+    const { outras, busca, meus: _, grupo, ...copia } = i;
+    salvas = [copia, ...salvas].slice(0, 300);
+  }
+  const ok = gravarLista("salvas", salvas);
+  avisar(!ok ? "Este navegador não permite salvar. Vale só até você fechar a página." : tinha ? "Tirada de Salvos." : "Guardada em Salvos.");
+}
+// Notícias salvas, com a versão atual quando ela ainda está no painel.
+function listaSalvas() {
+  const usadas = new Set(), saida = [];
+  for (const s of salvas) {
+    const i = dados.itens.find(x => ids(x).includes(s.id)) || Object.assign({ ...s }, { outras: [], meus: [], busca: simples(`${s.titulo} ${s.resumo || ""} ${s.fonte}`) });
+    if (!usadas.has(i.id)) { usadas.add(i.id); saida.push(i); }
+  }
+  return saida.sort((a, b) => a.data < b.data ? 1 : -1);
+}
+let relogioAviso;
+function avisar(texto) {
+  $("aviso").textContent = texto;
+  clearTimeout(relogioAviso);
+  relogioAviso = setTimeout(() => { $("aviso").textContent = ""; }, 3500);
+}
+
+// Resumo pronto para colar no WhatsApp, no Teams ou num chamado.
+let cves = {};
+function resumir(i) {
+  const p = partir(i), linhas = [i.fonte === "NVD" ? `${p.titulo}: ${p.texto}` : p.titulo];
+  const fontes = [...new Set([i, ...i.outras].map(x => x.fonte))].join(", ");
+  linhas.push(`${i.categorias.map(c => NOMES[c] || c).join(", ")} (${fontes}, ${diaDe(i).toLocaleDateString("pt-BR")})`);
+  for (const id of [...new Set([i, ...i.outras].flatMap(x => x.cves || []))].slice(0, 5)) {
+    const c = cves[id] || {}, nota = c.cvss ?? (i.fonte === "NVD" ? i.cvss : null);
+    linhas.push([id, nota != null && `CVSS ${nota.toFixed(1)}`, c.epss != null && `EPSS ${c.epss < 0.01 ? "abaixo de 1" : Math.round(c.epss * 100)}%`,
+      c.kev && "em exploração, segundo a CISA"].filter(Boolean).join(", "));
+  }
+  linhas.push(i.link);
+  return linhas.join("\n");
+}
+async function copiarResumo(i) {
+  try { await navigator.clipboard.writeText(resumir(i)); avisar("Resumo copiado."); }
+  catch { avisar("Este navegador não permitiu copiar."); }
+}
+function acoes(i) {
+  const caixa = el("div", "botoes");
+  const botao = (nome, desenho, rotulo, ligado, fazer) => {
+    const b = el("button", ligado ? "ligado" : "");
+    b.type = "button"; b.title = rotulo; b.dataset.acao = nome + i.id;
+    b.setAttribute("aria-label", `${rotulo}: ${partir(i).titulo}`);
+    b.append(icone(desenho));
+    b.onclick = fazer;
+    caixa.append(b);
+  };
+  const salva = estaSalva(i), lida = estaLida(i);
+  botao("salvar", "salvos", salva ? "Tirar de Salvos" : "Salvar para ler depois", salva, () => { alternarSalva(i); desenhar(); });
+  botao("copiar", "copiar", "Copiar resumo", false, () => copiarResumo(i));
+  botao("lida", "lida", lida ? "Marcar como não lida" : "Marcar como lida", lida, () => { marcarLida(i, !lida); desenhar(); });
+  return caixa;
+}
+// Abrir a matéria já conta como leitura. A lista só se reorganiza depois, para nada sumir debaixo do dedo.
+function aoAbrir(no, i) {
+  const abrir = e => { if (e.target.closest("a[target=_blank]") && (e.type === "click" || e.button === 1)) { marcarLida(i, true); no.classList.add("lida"); no.classList.remove("novo"); } };
+  no.addEventListener("click", abrir); no.addEventListener("auxclick", abrir);
+}
+
+const filtro = { dias: 0, fonte: "", semLidas: false };
+const filtrando = () => Boolean(filtro.dias || filtro.fonte || filtro.semLidas);
+const passa = i => (!filtro.dias || Date.now() - (i.so_dia ? diaDe(i).setHours(23, 59) : new Date(i.data)) <= filtro.dias * 864e5)
+  && (!filtro.fonte || [i, ...i.outras].some(x => x.fonte === filtro.fonte)) && !(filtro.semLidas && estaLida(i));
+
 const naCategoria = (i, c) => c === "tudo" || (c === "meus" ? i.meus.length > 0 : i.categorias.includes(c));
 
 // A mesma notícia em várias fontes vira um item só, com os outros links junto.
@@ -158,7 +248,8 @@ const nota = i => el("span", "cvss", `CVSS ${i.cvss.toFixed(1)}`);
 function cartao(i) {
   const cat = i.categorias.includes(categoria) ? categoria : i.categorias[0];
   const p = partir(i), li = el("li"), art = el("article", "c-" + cat), corpo = el("div");
-  if (visitaAnterior && i.data > visitaAnterior) art.classList.add("novo");
+  if (estaLida(i)) art.classList.add("lida");
+  else if (visitaAnterior && i.data > visitaAnterior) art.classList.add("novo");
   const selo = el("span", "selo");
   selo.append(icone(cat));
   const h = el("h3");
@@ -176,6 +267,8 @@ function cartao(i) {
   corpo.append(info);
   const outras = tambem(i);
   if (outras) corpo.append(outras);
+  corpo.append(acoes(i));
+  aoAbrir(art, i);
   art.append(selo, corpo); li.append(art);
   return li;
 }
@@ -196,7 +289,7 @@ function tambem(i) {
 function desenharDestaques(mostrar) {
   const lista = !mostrar ? [] : (dados.destaques || [])
     .map(d => ({ ...d, item: dados.itens.find(i => i.id === d.id || i.outras.some(o => o.id === d.id)) }))
-    .filter(d => d.item && Date.now() - diaDe(d.item) < 48 * 36e5);
+    .filter(d => d.item && passa(d.item) && Date.now() - diaDe(d.item) < 48 * 36e5);
   $("destaques").hidden = !lista.length;
   $("destaques-lista").replaceChildren(...lista.map(({ item: i, motivos }) => {
     const p = partir(i), li = el("li", "c-" + i.categorias[0]), h = el("h3"), corpo = el("div"), selo = el("span", "selo");
@@ -208,6 +301,9 @@ function desenharDestaques(mostrar) {
     corpo.append(h, info);
     const outras = tambem(i);
     if (outras) corpo.append(outras);
+    corpo.append(acoes(i));
+    if (estaLida(i)) li.classList.add("lida");
+    aoAbrir(li, i);
     li.append(selo, corpo);
     return li;
   }));
@@ -258,6 +354,9 @@ function lote(fonte, itens, dia) {
     if (i.cvss) h.append(nota(i));
     li.append(h);
     if (p.texto) { const r = el("p", "resumo", p.texto); if (i.idioma === "en") r.lang = "en"; li.append(r); }
+    li.append(acoes(i));
+    if (estaLida(i)) li.classList.add("lida");
+    aoAbrir(li, i);
     ol.append(li);
   }
   d.append(s, ol);
@@ -265,7 +364,7 @@ function lote(fonte, itens, dia) {
 }
 
 function desenharAlerta(mostrar) {
-  const kev = dados.itens.filter(i => i.fonte === KEV);
+  const kev = dados.itens.filter(i => i.fonte === KEV && passa(i));
   mostrar = mostrar && kev.length > 0;
   $("alerta").hidden = !mostrar;
   $("corpo").classList.toggle("com-alerta", mostrar);
@@ -277,7 +376,7 @@ function desenharAlerta(mostrar) {
     if (i.prazo) li.append(prazo(i));
     return li;
   }));
-  $("alerta-todas").textContent = `Ver as ${kev.length} falhas`;
+  $("alerta-todas").textContent = kev.length === 1 ? "Ver a falha" : `Ver as ${kev.length} falhas`;
 }
 function escolher(c) {
   categoria = c; limite = POR_PAGINA;
@@ -305,22 +404,25 @@ function desenharRitmo(itens) {
 function desenhar() {
   if (!dados) return;
   const termo = simples($("busca").value.trim());
-  const achados = dados.itens.filter(i => contem(i, termo));
-  const foco = document.activeElement?.dataset?.cat;
+  const guardadas = listaSalvas().filter(i => contem(i, termo));
+  const achados = dados.itens.filter(i => contem(i, termo) && passa(i));
+  const foco = document.activeElement?.dataset?.cat, acao = document.activeElement?.dataset?.acao;
+  $("filtros").hidden = categoria === "salvos";
+  $("limpar-filtros").hidden = !filtrando();
   $("categorias").replaceChildren(...Object.keys(NOMES).map(c => {
     const b = el("button");
     b.type = "button"; b.dataset.cat = c;
     b.setAttribute("aria-pressed", String(c === categoria));
     b.className = "c-" + c;
-    b.append(icone(c), el("span", "", NOMES[c]), el("span", "", achados.filter(i => naCategoria(i, c)).length));
+    b.append(icone(c), el("span", "", NOMES[c]), el("span", "", (c === "salvos" ? guardadas : achados.filter(i => naCategoria(i, c))).length));
     b.onclick = () => escolher(c);
     return b;
   }));
   if (foco) document.querySelector(`[data-cat="${foco}"]`)?.focus({ preventScroll: true });
-  const itens = achados.filter(i => naCategoria(i, categoria));
+  const itens = categoria === "salvos" ? guardadas : achados.filter(i => naCategoria(i, categoria));
   desenharRitmo(itens);
 
-  const resumido = categoria === "tudo" && !termo;
+  const resumido = categoria === "tudo" && !termo && !filtro.fonte;
   desenharAlerta(resumido);
   desenharTermos(categoria === "meus");
   const noTopo = desenharDestaques(resumido);
@@ -351,6 +453,8 @@ function desenhar() {
   if (!itens.length) partes.push(el("p", "vazio", !dados.atualizado
     ? "Ainda não houve coleta. No GitHub, abra Actions, escolha Atualizar painel e clique em Run workflow."
     : termo ? "Nada encontrado para essa busca. Tente outro termo ou volte para Tudo."
+    : categoria === "salvos" ? "Toque no marcador de uma notícia para guardá-la aqui. Ela continua salva mesmo depois de sair do painel."
+    : filtrando() ? "Nenhuma notícia com esses filtros. Aumente o período ou toque em Limpar filtros."
     : categoria === "meus" ? (termos.length ? "Nenhuma notícia recente cita os seus termos." : "Adicione um termo para ver aqui só o que interessa a você.")
     : "Nenhuma notícia desse tipo nos últimos dias."));
   if (faltam) {
@@ -359,6 +463,8 @@ function desenhar() {
     partes.push(b);
   }
   $("lista").replaceChildren(...partes);
+  // Devolve o foco ao botão usado, ou à lista se a notícia saiu dela.
+  if (acao) (document.querySelector(`[data-acao="${CSS.escape(acao)}"]`) || $("lista")).focus({ preventScroll: true });
 }
 
 function desenharEstado() {
@@ -369,6 +475,8 @@ function desenharEstado() {
   $("estado").className = velho ? "falha" : "";
   const falhas = dados.fontes.filter(f => !f.ok).length;
   $("fontes-titulo").textContent = `${dados.fontes.length} fontes` + (falhas ? `, ${falhas} sem resposta` : ", todas respondendo");
+  $("fonte").replaceChildren(new Option("Todas", ""), ...dados.fontes.map(f => new Option(f.nome, f.nome)));
+  $("fonte").value = filtro.fonte;
   $("fontes").replaceChildren(...dados.fontes.map(f => {
     const li = el("li", "", f.nome);
     if (!f.ok) li.append(el("span", "falha", " sem resposta"));
@@ -390,6 +498,7 @@ async function carregar(direto) {
     marcar();
     if (dados.atualizado) guardar.gravar("ultima-visita", dados.atualizado);
     desenharEstado(); desenhar();
+    fetch("cves.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : {}).then(c => { cves = c; }).catch(() => { /* o resumo sai sem as notas */ });
     return "nova";
   } catch {
     if (!dados) $("estado").textContent = "Não foi possível carregar as notícias. Verifique a conexão e recarregue a página.";
@@ -422,6 +531,15 @@ $("termos-form").addEventListener("submit", e => {
   juntarTermos(novos);
 });
 $("alerta-todas").onclick = () => { escolher("exploradas"); $("lista").focus({ preventScroll: true }); scrollTo(0, 0); };
+$("filtros").addEventListener("change", () => {
+  filtro.dias = Number($("periodo").value); filtro.fonte = $("fonte").value; filtro.semLidas = $("sem-lidas").checked;
+  limite = POR_PAGINA; desenhar();
+});
+$("filtros").addEventListener("submit", e => e.preventDefault());
+$("filtros").addEventListener("reset", () => {
+  Object.assign(filtro, { dias: 0, fonte: "", semLidas: false });
+  limite = POR_PAGINA; desenhar(); $("periodo").focus();
+});
 $("busca").addEventListener("input", () => { limite = POR_PAGINA; desenhar(); });
 addEventListener("hashchange", () => { doEndereco(); limite = POR_PAGINA; desenhar(); });
 carregar();
