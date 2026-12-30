@@ -326,21 +326,44 @@ function desenharEstado() {
   }));
 }
 
-async function carregar() {
+// Devolve "nova", "igual" ou "erro". Com "direto", pula a cópia guardada no servidor de páginas.
+async function carregar(direto) {
   try {
-    const r = await fetch("dados.json", { cache: "no-cache" });
+    const r = await fetch("dados.json" + (direto ? "?t=" + Date.now() : ""), { cache: "no-cache" });
     if (!r.ok) throw new Error(r.status);
     const novo = await r.json();
-    if (dados && novo.atualizado === dados.atualizado) return;
+    if (dados && novo.atualizado <= dados.atualizado) { desenharEstado(); return "igual"; }
+    const antes = new Set(dados?.itens.flatMap(i => [i.id, ...i.outras.map(o => o.id)]));
+    novas = dados ? novo.itens.filter(i => !antes.has(i.id)).length : 0;
     novo.itens = juntar(novo.itens);
     dados = novo;
     marcar();
     if (dados.atualizado) guardar.gravar("ultima-visita", dados.atualizado);
     desenharEstado(); desenhar();
+    return "nova";
   } catch {
     if (!dados) $("estado").textContent = "Não foi possível carregar as notícias. Verifique a conexão e recarregue a página.";
+    return "erro";
   }
 }
+let novas = 0;
+
+function proximaColeta() {
+  const prevista = new Date(new Date(dados.atualizado).getTime() + 31 * 6e4);
+  return prevista > new Date() ? `A próxima coleta sai por volta das ${hora(prevista)}.` : "A próxima coleta deve sair a qualquer momento.";
+}
+$("atualizar").onclick = async () => {
+  const b = $("atualizar");
+  if (b.getAttribute("aria-disabled") === "true") return;
+  b.setAttribute("aria-disabled", "true"); b.textContent = "Atualizando…"; $("resposta").textContent = "";
+  const r = await carregar(true);
+  b.removeAttribute("aria-disabled"); b.textContent = "Atualizar";
+  $("resposta").textContent = r === "erro" ? "Não foi possível atualizar. Verifique a conexão e tente de novo."
+    : r === "nova" && novas ? `${novas} ${novas === 1 ? "notícia nova" : "notícias novas"}.`
+    : `Você já está vendo o mais recente. ${dados.atualizado ? proximaColeta() : ""}`;
+};
+// Quem volta para a aba depois de um tempo já encontra a versão nova.
+document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar(); });
 $("termos-form").addEventListener("submit", e => {
   e.preventDefault();
   if (!dados) return;
@@ -353,4 +376,4 @@ $("alerta-todas").onclick = () => { escolher("exploradas"); $("lista").focus({ p
 $("busca").addEventListener("input", () => { limite = POR_PAGINA; desenhar(); });
 addEventListener("hashchange", () => { doEndereco(); limite = POR_PAGINA; desenhar(); });
 carregar();
-setInterval(carregar, 5 * 60 * 1000);
+setInterval(() => carregar(), 5 * 60 * 1000);

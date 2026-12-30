@@ -238,3 +238,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--folha);border-r
 
 .pagina #spl{margin-top:40px}
 .pagina #termos-achados{margin-top:32px}
+
+/* Botão de atualizar */
+.marca .linha-atualizar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:10px}
+#atualizar{font:inherit;font-weight:600;color:#fff;background:none;border:1px solid #fff;border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
+#atualizar:hover{background:#ffffff24}
+#atualizar[aria-disabled=true]{opacity:.7;cursor:progress}

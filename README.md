@@ -18,7 +18,7 @@ A ideia veio de um grupo de WhatsApp que publica alertas de segurança. Estas fo
 1. A cada 30 minutos, o GitHub Actions roda o `coletor.py`. Quem marca o ritmo é o `ritmo.yml`, que espera pelo temporizador do ambiente `ritmo`, pede a coleta e recomeça. O agendamento comum fica de reserva, porque o GitHub pula muitos horários.
 2. O coletor baixa as fontes, limpa o texto, classifica e junta com o que já estava publicado.
 3. O resultado vira `site/dados.json`, e o GitHub Pages publica a pasta `site`.
-4. A página aberta confere se há novidades a cada 5 minutos.
+4. A página busca a coleta mais recente ao abrir, ao voltar para a aba, a cada 5 minutos e no botão **Atualizar**. O botão não dispara uma coleta: isso exigiria uma chave, que ficaria exposta num site público.
 
 Se uma fonte cair, as outras continuam, e o rodapé do site mostra qual está sem resposta. As notícias ficam 14 dias.
 
