@@ -105,6 +105,14 @@ class Coletor(unittest.TestCase):
             r = c.completar_cves([self.noticia("a", "CVE-2026-10002", "A")], {"CVE-2026-10002": {"cvss": 8.1}}, set(), AGORA)
         self.assertEqual(r["CVE-2026-10002"]["cvss"], 8.1)
 
+    def test_fonte_de_investigacao(self):
+        xml = b"""<rss><channel>
+        <item><title>From ClickFix to Ransomware</title><link>https://ex.com/1</link><pubDate>Mon, 28 Dec 2026 08:00:00 GMT</pubDate></item>
+        <item><title>ISC Stormcast For Monday</title><link>https://ex.com/2</link><pubDate>Mon, 28 Dec 2026 08:00:00 GMT</pubDate></item>
+        </channel></rss>"""
+        r = c.ler_rss({**F, "extra": "investigacoes", "ignorar_titulo": ["stormcast"]}, xml, AGORA)
+        self.assertEqual([i["categorias"] for i in r], [["ransomware", "phishing", "investigacoes"]])
+
 
 if __name__ == "__main__":
     unittest.main()

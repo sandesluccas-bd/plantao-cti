@@ -30,7 +30,7 @@ const citam = id => itens.filter(i => (i.cves || []).includes(id) || i.titulo.to
 function ficha(id) {
   const c = cves[id], partes = [el("h2", "numero", id)];
   if (!c) {
-    partes.push(el("p", "", "Esta CVE não aparece nas notícias dos últimos 14 dias, então o site não tem dados dela. Isso não quer dizer que ela seja segura."));
+    partes.push(el("p", "", "Esta CVE não aparece nas notícias recentes, então o site não tem dados dela. Isso não quer dizer que ela seja segura."));
     partes.push(links(id));
     return partes;
   }
@@ -97,7 +97,7 @@ function lista() {
     li.append(a, el("p", "", c.kev ? c.kev.nome.replace(/ Vulnerability$/, "") : (citam(id)[0]?.titulo || "").replace(/^CVE-\d+-\d+:? ?/, "") || c.texto || ""), info);
     return li;
   }));
-  return [el("h2", "", "As que merecem atenção primeiro"), el("p", "", "Falhas citadas nos últimos 14 dias. As em exploração vêm antes, seguidas das com maior chance de ataque."), ol];
+  return [el("h2", "", "As que merecem atenção primeiro"), el("p", "", "Falhas citadas nas notícias recentes. As em exploração vêm antes, seguidas das com maior chance de ataque."), ol];
 }
 function desenhar(mover) {
   const id = /CVE-\d{4}-\d{4,}/i.exec(location.hash)?.[0].toUpperCase();

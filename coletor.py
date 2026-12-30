@@ -139,6 +139,8 @@ def item(fonte, titulo, link, data, resumo="", tags=(), categorias=None, **extra
     resumo = limpar(resumo)
     if categorias is None:
         categorias = [fonte["categoria"]] if fonte.get("categoria") else classificar(titulo, tags, resumo)
+    if fonte.get("extra"):  # fontes de investigação ganham essa categoria além do assunto
+        categorias = [c for c in categorias if c != "geral"][:2] + [fonte["extra"]]
     cves = achar_cves(titulo + " " + resumo)
     if cves:
         extra["cves"] = cves
@@ -167,7 +169,8 @@ def ler_rss(fonte, corpo, agora):
             else:
                 campos.setdefault(n, valor)
         resumo = campos.get("description") or campos.get("summary") or campos.get("content") or ""
-        if any(t in resumo.lower() for t in fonte.get("ignorar", [])):
+        if any(t in resumo.lower() for t in fonte.get("ignorar", [])) \
+                or any(t in campos.get("title", "").lower() for t in fonte.get("ignorar_titulo", [])):
             continue
         data = ler_data(campos.get("pubDate") or campos.get("published") or campos.get("updated") or campos.get("date"))
         saida.append(item(fonte, campos.get("title", ""), link, data, resumo, tags))
@@ -441,7 +444,8 @@ def carregar_anterior(nome="dados.json"):
 def main():
     config = json.loads((RAIZ / "fontes.json").read_text(encoding="utf-8"))
     agora = datetime.now(timezone.utc)
-    corte = agora - timedelta(days=config["dias_guardados"])
+    # Relatórios saem menos e valem por mais tempo: cada fonte pode ter o próprio prazo em "guardar".
+    prazos = {f["nome"]: agora - timedelta(days=f.get("guardar", config["dias_guardados"])) for f in config["fontes"]}
     anterior = carregar_anterior()
     ativas = {f["nome"] for f in config["fontes"]}
     itens = {i["id"]: i for i in anterior.get("itens", []) if i.get("fonte") in ativas}
@@ -449,7 +453,7 @@ def main():
     situacao = []
     for fonte in config["fontes"]:
         try:
-            novos = [i for i in coletar(fonte, agora) if i and corte <= ler_data(i["data"]) <= agora + timedelta(hours=1)]
+            novos = [i for i in coletar(fonte, agora) if i and prazos[fonte["nome"]] <= ler_data(i["data"]) <= agora + timedelta(hours=1)]
             novos.sort(key=lambda i: i["data"], reverse=True)
             novos = novos[:config["maximo_por_fonte"]]
             itens.update({i["id"]: i for i in novos})
@@ -460,7 +464,7 @@ def main():
             print(f"FALHOU {fonte['nome']}: {type(e).__name__}: {e}")
     if not any(s["ok"] for s in situacao):
         sys.exit("Nenhuma fonte respondeu. O site continua com a versão anterior.")
-    lista = sorted((i for i in itens.values() if ler_data(i["data"]) >= corte), key=lambda i: i["data"], reverse=True)
+    lista = sorted((i for i in itens.values() if ler_data(i["data"]) >= prazos[i["fonte"]]), key=lambda i: i["data"], reverse=True)
     noticias = {f["nome"] for f in config["fontes"] if f["tipo"] == "rss" and not f.get("categoria")}
     agrupar([i for i in lista if i["fonte"] in noticias])
     SAIDA.write_text(json.dumps({"atualizado": agora.isoformat(timespec="seconds"), "fontes": situacao,

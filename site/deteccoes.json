@@ -1,0 +1,325 @@
+[
+ {
+  "id": "T1566",
+  "nome": "Phishing",
+  "mitre": "Phishing",
+  "tatica": "Acesso inicial",
+  "oque": "O atacante manda uma mensagem falsa para roubar uma senha ou fazer a pessoa abrir um arquivo ou link. Ainda é uma das portas de entrada mais comuns.",
+  "sinais": [
+   "Domínio que nunca escreveu para a empresa e de repente fala com muita gente",
+   "Remetente parecido com um fornecedor conhecido",
+   "Clique em link seguido de login em lugar incomum"
+  ],
+  "logs": [
+   "Gateway de e-mail",
+   "Proxy ou DNS",
+   "Login na nuvem"
+  ],
+  "spl": "index=SEU_INDEX tag=email earliest=-30d\n| eval dominio=lower(mvindex(split(src_user,\"@\"),-1))\n| stats earliest(_time) as primeiro dc(recipient) as destinatarios values(subject) as assuntos by dominio\n| where primeiro>=relative_time(now(),\"-1d\") AND destinatarios>=5\n| convert ctime(primeiro)",
+  "explica": "Procura domínios vistos pela primeira vez no último dia que já escreveram para cinco pessoas ou mais.",
+  "ajuste": "Boletins e sistemas novos também aparecem. Mantenha uma lista de remetentes conhecidos num lookup.",
+  "pistas": "phishing|smishing|quishing|vishing|fake login|business email compromise|\\bbec\\b"
+ },
+ {
+  "id": "T1190",
+  "nome": "Exploração de sistema exposto",
+  "mitre": "Exploit Public-Facing Application",
+  "tatica": "Acesso inicial",
+  "oque": "O atacante usa uma falha em algo aberto para a internet, como site, VPN ou firewall. Depois costuma rodar comandos a partir do próprio serviço.",
+  "sinais": [
+   "Servidor web abrindo cmd ou PowerShell",
+   "Arquivo novo na pasta do site",
+   "Pico de erros 500 vindo de um mesmo IP"
+  ],
+  "logs": [
+   "Sysmon, evento 1",
+   "Log do servidor web",
+   "WAF e firewall"
+  ],
+  "spl": "index=SEU_INDEX source=\"*Sysmon/Operational\" EventCode=1\n  ParentImage IN (\"*\\\\w3wp.exe\",\"*\\\\httpd.exe\",\"*\\\\nginx.exe\",\"*\\\\java.exe\",\"*\\\\tomcat*.exe\")\n  Image IN (\"*\\\\cmd.exe\",\"*\\\\powershell.exe\",\"*\\\\pwsh.exe\",\"*\\\\whoami.exe\")\n| table _time host User ParentImage Image CommandLine",
+  "explica": "Um serviço web quase nunca precisa abrir um terminal. Quando abre, vale olhar na hora.",
+  "ajuste": "Alguns sistemas administrativos fazem isso de propósito. Libere pelo comando exato, nunca pelo servidor inteiro.",
+  "pistas": "exploit\\w*|explora\\w*|zero[ -]?days?|\\brce\\b|remote code execution|unauthenticated|web ?shell",
+  "exceto": "iphones?|ios|ipad|android|chrome|firefox|safari|coinbase|crypto|cripto|linux kernel|kernel do linux"
+ },
+ {
+  "id": "T1195",
+  "nome": "Pacote de software contaminado",
+  "mitre": "Supply Chain Compromise",
+  "tatica": "Acesso inicial",
+  "oque": "O código malicioso vem dentro de um pacote ou atualização em que a empresa confia, como uma biblioteca do npm ou do PyPI.",
+  "sinais": [
+   "Instalação de pacote que baixa e executa algo",
+   "Node ou Python abrindo terminal com endereço da internet",
+   "Token de publicação usado fora do normal"
+  ],
+  "logs": [
+   "Sysmon, evento 1",
+   "Registro do repositório de pacotes",
+   "Proxy"
+  ],
+  "spl": "index=SEU_INDEX source=\"*Sysmon/Operational\" EventCode=1\n  ParentImage IN (\"*\\\\node.exe\",\"*\\\\python.exe\",\"*\\\\pip.exe\")\n  Image IN (\"*\\\\powershell.exe\",\"*\\\\cmd.exe\",\"*\\\\curl.exe\",\"*\\\\mshta.exe\") CommandLine=\"*http*\"\n| stats count min(_time) as primeiro values(CommandLine) as comandos by host User ParentImage\n| convert ctime(primeiro)",
+  "explica": "Mostra ferramentas de desenvolvimento chamando programas que baixam conteúdo da internet.",
+  "ajuste": "Máquinas de desenvolvedor são barulhentas. Compare com o que cada equipe costuma instalar.",
+  "pistas": "\\bnpm\\b|\\bpypi\\b|supply[ -]chain|cadeia de (?:suprimentos|fornecimento)|malicious (?:package|release|extension)s?|pull requests?"
+ },
+ {
+  "id": "T1078",
+  "nome": "Uso de conta legítima",
+  "mitre": "Valid Accounts",
+  "tatica": "Acesso inicial",
+  "oque": "Em vez de invadir, o atacante entra com usuário e senha verdadeiros, comprados ou roubados. Por isso passa por muitas defesas.",
+  "sinais": [
+   "Login de um país onde a pessoa nunca esteve",
+   "Conta antiga que volta a ser usada",
+   "Acesso fora do horário normal da pessoa"
+  ],
+  "logs": [
+   "Login na nuvem e na VPN",
+   "Active Directory"
+  ],
+  "spl": "index=SEU_INDEX tag=authentication action=success earliest=-30d\n| iplocation src\n| where isnotnull(Country) AND Country!=\"\"\n| stats earliest(_time) as primeiro count by user Country\n| eventstats dc(Country) as paises by user\n| where paises>1 AND primeiro>=relative_time(now(),\"-1d\")\n| convert ctime(primeiro)",
+  "explica": "Mostra quem fez login, no último dia, de um país novo em relação aos 30 dias anteriores.",
+  "ajuste": "Viagem e VPN geram falso positivo. Dá para cruzar com a lista de IPs da VPN da empresa.",
+  "pistas": "stolen credentials|credenciais (?:roubadas|vazadas|furtadas)|compromised (?:accounts?|credentials)|credential (?:theft|stuffing)|valid accounts"
+ },
+ {
+  "id": "T1204.004",
+  "nome": "Copiar e colar comando malicioso",
+  "mitre": "User Execution: Malicious Copy and Paste",
+  "tatica": "Execução",
+  "oque": "No golpe ClickFix, a página mostra um erro ou captcha falso e pede para a pessoa colar um comando no Executar do Windows ou no terminal.",
+  "sinais": [
+   "PowerShell ou mshta aberto pelo Explorer com endereço da internet",
+   "Comando longo logo depois de a pessoa navegar em um site",
+   "Registro novo na lista do Executar"
+  ],
+  "logs": [
+   "Sysmon, eventos 1 e 13",
+   "Proxy"
+  ],
+  "spl": "index=SEU_INDEX source=\"*Sysmon/Operational\" EventCode=1\n  ParentImage=\"*\\\\explorer.exe\" Image IN (\"*\\\\powershell.exe\",\"*\\\\mshta.exe\",\"*\\\\cmd.exe\",\"*\\\\msiexec.exe\")\n| search CommandLine IN (\"*http*\",\"*-enc*\",\"*iex*\",\"*curl*\")\n| table _time host User Image CommandLine",
+  "explica": "O Executar do Windows aparece como filho do Explorer. Com endereço da internet no comando, é suspeito.",
+  "ajuste": "Atalhos de TI podem aparecer. Quase nenhum usuário comum deveria.",
+  "pistas": "clickfix|filefix|fake captcha|captcha falso|copy[ -]and[ -]paste|colar comando"
+ },
+ {
+  "id": "T1059.001",
+  "nome": "PowerShell",
+  "mitre": "Command and Scripting Interpreter: PowerShell",
+  "tatica": "Execução",
+  "oque": "O PowerShell já vem no Windows e faz quase tudo, então serve ao atacante para baixar e rodar código sem levar programa próprio.",
+  "sinais": [
+   "Texto codificado em Base64",
+   "Comando que baixa e executa na mesma linha",
+   "PowerShell aberto pelo Word, Excel ou Outlook"
+  ],
+  "logs": [
+   "PowerShell, evento 4104 (precisa ligar o Script Block Logging)",
+   "Sysmon, evento 1"
+  ],
+  "spl": "index=SEU_INDEX source=\"*PowerShell/Operational\" EventCode=4104\n| search ScriptBlockText IN (\"*FromBase64String*\",\"*DownloadString*\",\"*DownloadFile*\",\"*Invoke-Expression*\")\n| eval trecho=substr(ScriptBlockText,1,300)\n| stats count min(_time) as primeiro by host trecho\n| convert ctime(primeiro)\n| sort - count",
+  "explica": "Procura funções comuns em código que baixa e executa conteúdo.",
+  "ajuste": "Scripts de administração usam as mesmas funções. Comece vendo o que é normal e libere por trecho conhecido.",
+  "pistas": "powershell|living off the land|\\blolbins?\\b|fileless",
+  "exceto": "linux|macos|android"
+ },
+ {
+  "id": "T1547.001",
+  "nome": "Iniciar junto com o Windows",
+  "mitre": "Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder",
+  "tatica": "Persistência",
+  "oque": "O malware se registra para abrir toda vez que a pessoa entra no computador, e assim sobrevive ao reinício.",
+  "sinais": [
+   "Programa novo iniciando de uma pasta temporária ou do perfil do usuário",
+   "Chave criada por um programa que não é instalador"
+  ],
+  "logs": [
+   "Sysmon, evento 13"
+  ],
+  "spl": "index=SEU_INDEX source=\"*Sysmon/Operational\" EventCode=13 TargetObject=\"*\\\\CurrentVersion\\\\Run*\"\n| search Details IN (\"*\\\\AppData\\\\*\",\"*\\\\Temp\\\\*\",\"*\\\\Public\\\\*\",\"*powershell*\",\"*mshta*\")\n| stats count values(Details) as valor by host Image TargetObject",
+  "explica": "Mostra entradas de início automático que apontam para lugares comuns de malware.",
+  "ajuste": "Teams, Spotify e outros programas abrem a partir do AppData. Libere pelo caminho completo.",
+  "pistas": "persistence|persistencia|backdoors?|\\brats?\\b|trojans?",
+  "exceto": "linux|debian|ubuntu|android|iphone|ios|macos|mac"
+ },
+ {
+  "id": "T1053.005",
+  "nome": "Tarefa agendada",
+  "mitre": "Scheduled Task/Job: Scheduled Task",
+  "tatica": "Persistência",
+  "oque": "O atacante cria uma tarefa no Windows para rodar o programa dele de tempos em tempos ou com privilégio maior.",
+  "sinais": [
+   "Tarefa criada pela linha de comando",
+   "Tarefa que roda PowerShell ou arquivo de pasta temporária",
+   "Nome parecido com tarefa do sistema"
+  ],
+  "logs": [
+   "Sysmon, evento 1",
+   "Segurança do Windows, evento 4698"
+  ],
+  "spl": "index=SEU_INDEX source=\"*Sysmon/Operational\" EventCode=1 Image=\"*\\\\schtasks.exe\" CommandLine=\"*/create*\"\n| search CommandLine IN (\"*powershell*\",\"*cmd*\",\"*AppData*\",\"*Temp*\",\"*http*\")\n| table _time host User ParentImage CommandLine",
+  "explica": "Junta a criação da tarefa com sinais de que ela roda algo suspeito.",
+  "ajuste": "Instaladores criam tarefas legítimas. O programa que criou a tarefa ajuda a separar.",
+  "pistas": "scheduled tasks?|tarefas? agendadas?",
+  "exceto": "linux|macos"
+ },
+ {
+  "id": "T1685",
+  "nome": "Desligar a proteção ou apagar logs",
+  "mitre": "Disable or Modify Tools",
+  "tatica": "Prejuízo às defesas",
+  "oque": "Antes do ataque principal, o invasor tenta desligar o antivírus ou o EDR e apagar os registros para não ser visto.",
+  "sinais": [
+   "Proteção em tempo real do Defender desligada",
+   "Log de segurança apagado",
+   "Agente de segurança que para de mandar dados"
+  ],
+  "logs": [
+   "Defender, eventos 5001, 5010 e 5012",
+   "Segurança do Windows, evento 1102"
+  ],
+  "spl": "index=SEU_INDEX ((source=\"*Windows Defender/Operational\" EventCode IN (5001,5010,5012)) OR (source=\"*WinEventLog:Security\" EventCode=1102))\n| eval sinal=if(EventCode=1102,\"Log de segurança apagado\",\"Proteção do Defender desligada\")\n| stats count min(_time) as primeiro by host sinal\n| convert ctime(primeiro)",
+  "explica": "São eventos raros numa empresa. Cada um merece uma pergunta para quem administra a máquina.",
+  "ajuste": "Troca de antivírus e manutenção programada geram esses eventos. Cruze com a janela de mudança. Apagar logs tem código próprio no MITRE: T1685.005.",
+  "pistas": "edr[ -]?killers?|disable\\w* (?:edr|antivirus|defender|security)|byovd|vulnerable drivers?|desativa\\w* (?:o )?(?:edr|antivirus|defender)"
+ },
+ {
+  "id": "T1110.003",
+  "nome": "Mesma senha em muitas contas",
+  "mitre": "Brute Force: Password Spraying",
+  "tatica": "Acesso a credenciais",
+  "oque": "Para não bloquear as contas, o atacante testa uma ou duas senhas comuns em centenas de usuários.",
+  "sinais": [
+   "Um IP errando a senha de muitas contas",
+   "Poucas tentativas por conta",
+   "Um acerto logo depois das falhas"
+  ],
+  "logs": [
+   "Segurança do Windows, evento 4625",
+   "Login na nuvem e na VPN"
+  ],
+  "spl": "index=SEU_INDEX source=\"*WinEventLog:Security\" EventCode=4625\n| bin _time span=10m\n| stats dc(user) as contas count as falhas by _time src\n| where contas>=10 AND falhas/contas<=3\n| sort - contas",
+  "explica": "Muitas contas diferentes, com poucos erros em cada, vindos do mesmo lugar em dez minutos.",
+  "ajuste": "Servidor de aplicação ou proxy pode concentrar logins de muita gente. Trate esses IPs à parte.",
+  "pistas": "password spray\\w*|brute[ -]?force|forca bruta"
+ },
+ {
+  "id": "T1003.001",
+  "nome": "Roubo de senha da memória",
+  "mitre": "OS Credential Dumping: LSASS Memory",
+  "tatica": "Acesso a credenciais",
+  "oque": "O processo LSASS guarda credenciais de quem está logado. Ferramentas como o Mimikatz leem essa memória para pegar senhas e hashes.",
+  "sinais": [
+   "Programa incomum abrindo o LSASS",
+   "Arquivo de despejo de memória criado"
+  ],
+  "logs": [
+   "Sysmon, evento 10"
+  ],
+  "spl": "index=SEU_INDEX source=\"*Sysmon/Operational\" EventCode=10 TargetImage=\"*\\\\lsass.exe\"\n  GrantedAccess IN (\"0x1010\",\"0x1410\",\"0x1438\",\"0x143a\",\"0x1fffff\")\n| stats count min(_time) as primeiro values(GrantedAccess) as acesso by host SourceImage\n| convert ctime(primeiro)",
+  "explica": "Os códigos de acesso listados permitem ler a memória do LSASS.",
+  "ajuste": "Antivírus e EDR acessam o LSASS o tempo todo. Libere pelo caminho completo do programa.",
+  "pistas": "mimikatz|\\blsass\\b|credential dump\\w*|ntds"
+ },
+ {
+  "id": "T1539",
+  "nome": "Roubo de sessão do navegador",
+  "mitre": "Steal Web Session Cookie",
+  "tatica": "Acesso a credenciais",
+  "oque": "Um infostealer ou uma página falsa copia o cookie de sessão. Com ele, o atacante entra na conta sem senha e sem segundo fator.",
+  "sinais": [
+   "A mesma sessão usada em dois IPs e dois navegadores",
+   "Acesso novo sem um login antes",
+   "Alerta de infostealer na máquina da pessoa"
+  ],
+  "logs": [
+   "Log de acesso da aplicação ou da nuvem, com identificador de sessão",
+   "EDR"
+  ],
+  "spl": "index=SEU_INDEX sourcetype=SEU_LOG_DE_ACESSO session_id=*\n| stats dc(src) as ips dc(http_user_agent) as navegadores values(src) as quais by user session_id\n| where ips>1 AND navegadores>1",
+  "explica": "Trocar de IP é comum no celular. Trocar de IP e de navegador na mesma sessão não é.",
+  "ajuste": "Só funciona se o log tiver o identificador da sessão. Atualização do navegador pode gerar um caso ou outro.",
+  "pistas": "infostealers?|stealers?|session (?:cookies?|hijack\\w*|tokens?|theft)|steals? .{0,30}(?:cookies|sessions)|roub\\w+ de sess\\w+|adversary[ -]in[ -]the[ -]middle|\\baitm\\b"
+ },
+ {
+  "id": "T1528",
+  "nome": "Aplicativo autorizado e roubo de token",
+  "mitre": "Steal Application Access Token",
+  "tatica": "Acesso a credenciais",
+  "oque": "O atacante convence a pessoa a autorizar um aplicativo falso, ou rouba o token de uma integração. Foi o caminho dos ataques a clientes do Salesforce em 2025.",
+  "sinais": [
+   "Aplicativo novo autorizado por um usuário comum",
+   "Permissão ampla, como ler todos os e-mails",
+   "Integração usada fora do IP de costume"
+  ],
+  "logs": [
+   "Auditoria do Microsoft 365",
+   "Event Monitoring do Salesforce"
+  ],
+  "spl": "index=SEU_INDEX sourcetype=\"o365:management:activity\" Operation=\"Consent to application.\"\n| stats count min(_time) as primeiro values(ObjectId) as aplicativo by UserId\n| convert ctime(primeiro)",
+  "explica": "Lista quem autorizou aplicativos no Microsoft 365. O ponto final faz parte do nome da operação.",
+  "ajuste": "Aplicativos aprovados pela TI aparecem. Guarde os conhecidos num lookup.",
+  "pistas": "oauth|access tokens?|connected apps?|device code|salesforce|github tokens?|api keys?"
+ },
+ {
+  "id": "T1021.001",
+  "nome": "Acesso remoto entre máquinas",
+  "mitre": "Remote Services: Remote Desktop Protocol",
+  "tatica": "Movimento lateral",
+  "oque": "Com uma credencial na mão, o atacante usa a Área de Trabalho Remota para pular de uma máquina para outra.",
+  "sinais": [
+   "Uma conta entrando em várias máquinas em pouco tempo",
+   "Estação de trabalho acessando outra estação",
+   "Acesso remoto de madrugada"
+  ],
+  "logs": [
+   "Segurança do Windows, evento 4624, tipo 10"
+  ],
+  "spl": "index=SEU_INDEX source=\"*WinEventLog:Security\" EventCode=4624 (Logon_Type=10 OR LogonType=10)\n| bin _time span=1h\n| stats dc(host) as maquinas values(host) as quais by _time user src\n| where maquinas>=3",
+  "explica": "Uma pessoa raramente abre acesso remoto em três máquinas na mesma hora.",
+  "ajuste": "A equipe de suporte faz isso todo dia. Separe as contas de administração.",
+  "pistas": "lateral movement|movimento lateral|\\brdp\\b|remote desktop|\\brmms?\\b|anydesk|screenconnect"
+ },
+ {
+  "id": "T1567",
+  "nome": "Envio de dados para serviço na internet",
+  "mitre": "Exfiltration Over Web Service",
+  "tatica": "Exfiltração",
+  "oque": "Os dados saem por serviços comuns, como armazenamento em nuvem, e se misturam ao uso normal da internet.",
+  "sinais": [
+   "Volume enviado muito acima do normal da pessoa",
+   "Uso de rclone ou MEGA",
+   "Envio grande fora do horário"
+  ],
+  "logs": [
+   "Proxy, com bytes enviados",
+   "DLP",
+   "Sysmon, evento 1"
+  ],
+  "spl": "index=SEU_INDEX tag=web tag=proxy earliest=-30d\n| bin _time span=1d\n| stats sum(bytes_out) as enviado by _time user\n| eventstats avg(enviado) as media stdev(enviado) as desvio by user\n| where _time>=relative_time(now(),\"-1d@d\") AND enviado>media+3*desvio AND enviado>500000000\n| eval enviado_mb=round(enviado/1048576)",
+  "explica": "Compara cada pessoa com o próprio histórico e só mostra envios acima de 500 MB.",
+  "ajuste": "Backup e envio de vídeo aparecem. Não enxerga dados que saem direto de um serviço de nuvem.",
+  "pistas": "exfiltrat\\w*|exfiltra\\w*|data theft|double extortion|dados roubados|rclone"
+ },
+ {
+  "id": "T1490",
+  "nome": "Apagar cópias antes do ransomware",
+  "mitre": "Inhibit System Recovery",
+  "tatica": "Impacto",
+  "oque": "Pouco antes de criptografar, o ransomware apaga as cópias de sombra e desliga a recuperação do Windows. É uma das últimas chances de interromper o ataque.",
+  "sinais": [
+   "Comando que apaga cópias de sombra",
+   "Recuperação do Windows desativada",
+   "Serviço de backup parado"
+  ],
+  "logs": [
+   "Sysmon, evento 1",
+   "Segurança do Windows, evento 4688 com linha de comando"
+  ],
+  "spl": "index=SEU_INDEX source=\"*Sysmon/Operational\" EventCode=1\n  (CommandLine=\"*vssadmin*delete*shadows*\" OR CommandLine=\"*wmic*shadowcopy*delete*\" OR CommandLine=\"*bcdedit*recoveryenabled*no*\" OR CommandLine=\"*wbadmin*delete*\")\n| table _time host User ParentImage CommandLine",
+  "explica": "São comandos raros no dia a dia. Trate como urgente até provar o contrário.",
+  "ajuste": "Alguns programas de backup apagam cópias antigas. Libere pelo programa que chamou o comando.",
+  "pistas": "ransomware|encryptors?|criptografa\\w*|lockbit"
+ }
+]

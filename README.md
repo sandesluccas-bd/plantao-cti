@@ -20,7 +20,7 @@ A ideia veio de um grupo de WhatsApp que publica alertas de segurança. Estas fo
 3. O resultado vira `site/dados.json`, e o GitHub Pages publica a pasta `site`.
 4. A página busca a coleta mais recente ao abrir, ao voltar para a aba, a cada 5 minutos e no botão **Atualizar**. O botão não dispara uma coleta: isso exigiria uma chave, que ficaria exposta num site público.
 
-Se uma fonte cair, as outras continuam, e o rodapé do site mostra qual está sem resposta. As notícias ficam 14 dias.
+Se uma fonte cair, as outras continuam, e o rodapé do site mostra qual está sem resposta. As notícias ficam 14 dias, e as investigações, 60.
 
 ## Colocar no ar
 
@@ -37,6 +37,7 @@ Se uma fonte cair, as outras continuam, e o rodapé do site mostra qual está se
 | BoletimSec, Minuto da Segurança | Notícias em português |
 | BleepingComputer, The Hacker News, SecurityWeek | Notícias em inglês |
 | Securelist, Unit 42, Cisco Talos | Pesquisas e campanhas |
+| The DFIR Report, SANS ISC, Elastic Security Labs, Microsoft Security | Investigações e detecção, guardadas por 60 dias |
 | Microsoft MSRC, Ubuntu | Atualizações de sistema |
 | CISA KEV | Falhas com exploração confirmada e prazo de correção |
 | NVD | CVEs novas com CVSS 9.0 ou mais, e os detalhes das CVEs citadas (8 por coleta, pelo limite do serviço) |
@@ -55,8 +56,9 @@ Com `"categoria": "malware"`, tudo daquela fonte vai para uma categoria fixa.
 | Página | O que tem |
 |---|---|
 | Notícias | O painel, com busca, categorias e destaques |
-| CVEs | Prioridade, nota, exploração, EPSS e notícias de cada falha citada nos últimos 14 dias |
+| CVEs | Prioridade, nota, exploração, EPSS e notícias de cada falha citada recentemente |
 | Sugestões | Monta a mensagem e abre o WhatsApp. O site não recebe nem guarda nada |
+| Detecção | 16 técnicas do MITRE ATT&CK em português, com sinais, logs e uma busca SPL de exemplo. O conteúdo fica em `site/deteccoes.json` |
 | CTI | O que é inteligência de ameaças e uma rotina para usar o site |
 | Glossário | Siglas e termos, com busca. Os textos ficam em `site/glossario.json` |
 | Ferramentas | Extrai IPs, domínios, links, e-mails, hashes e CVEs de um texto e monta uma busca para o Splunk. Tudo roda no navegador |
@@ -68,6 +70,7 @@ Com `"categoria": "malware"`, tudo daquela fonte vai para uma categoria fixa.
 - **Tema:** automático, claro ou escuro, no botão do topo. A escolha fica no navegador.
 - **Filtros:** por período, por fonte e para esconder as lidas.
 - **Salvar, copiar e marcar como lida:** em cada notícia. As salvas e as lidas ficam só no navegador, e a salva continua disponível depois que sai do painel. O resumo copiado traz título, fonte, CVEs com nota e link.
+- **Como detectar:** liga a notícia às técnicas da página Detecção, pelas palavras do campo `pistas`. As buscas são exemplos e precisam ser validadas em laboratório.
 - **Notícias repetidas:** o mesmo caso em fontes diferentes vira um item, com os outros links em "Também em". A regra está em `agrupar`.
 
 ## Categorias

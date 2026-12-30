@@ -6,22 +6,22 @@
   color-scheme:light;--no-topo:#d3ecea;
   --topo:#0b5c60;--fundo:#e8f0f0;--folha:#fff;--tinta:#10292b;--suave:#4b6466;--linha:#cddcdc;--link:#0b5c60;
   --exploradas:#c22a1c;--ransomware:#a3216f;--phishing:#a05a00;--malware:#7a35c9;--apt:#3d4a8a;
-  --vazamentos:#04719c;--vulnerabilidades:#b8471a;--atualizacoes:#1f7a46;--geral:#5b6178;--tudo:#0b5c60;--meus:#8a6100;
+  --vazamentos:#04719c;--vulnerabilidades:#b8471a;--atualizacoes:#1f7a46;--geral:#5b6178;--investigacoes:#0f6b62;--tudo:#0b5c60;--meus:#8a6100;
 }
 @media(prefers-color-scheme:dark){:root:not([data-tema=claro]){
   color-scheme:dark;  --topo:#0b5c60;--fundo:#13272a;--folha:#1c3639;--tinta:#eef7f6;--suave:#a9c4c6;--linha:#2f5054;--link:#7fded4;
   --exploradas:#ff8f80;--ransomware:#ff8ccb;--phishing:#ffbe5c;--malware:#c9a2ff;--apt:#a8b6ff;
-  --vazamentos:#6fd0f5;--vulnerabilidades:#ffa27a;--atualizacoes:#7bdba0;--geral:#c0c5dc;--tudo:#7fded4;--meus:#ffd45e;
+  --vazamentos:#6fd0f5;--vulnerabilidades:#ffa27a;--atualizacoes:#7bdba0;--geral:#c0c5dc;--investigacoes:#7fded4;--tudo:#7fded4;--meus:#ffd45e;
 }}
 :root[data-tema=escuro]{
   color-scheme:dark;  --topo:#0b5c60;--fundo:#13272a;--folha:#1c3639;--tinta:#eef7f6;--suave:#a9c4c6;--linha:#2f5054;--link:#7fded4;
   --exploradas:#ff8f80;--ransomware:#ff8ccb;--phishing:#ffbe5c;--malware:#c9a2ff;--apt:#a8b6ff;
-  --vazamentos:#6fd0f5;--vulnerabilidades:#ffa27a;--atualizacoes:#7bdba0;--geral:#c0c5dc;--tudo:#7fded4;--meus:#ffd45e;
+  --vazamentos:#6fd0f5;--vulnerabilidades:#ffa27a;--atualizacoes:#7bdba0;--geral:#c0c5dc;--investigacoes:#7fded4;--tudo:#7fded4;--meus:#ffd45e;
 }
 .c-exploradas{--c:var(--exploradas)}.c-ransomware{--c:var(--ransomware)}.c-phishing{--c:var(--phishing)}
 .c-malware{--c:var(--malware)}.c-apt{--c:var(--apt)}.c-vazamentos{--c:var(--vazamentos)}
 .c-vulnerabilidades{--c:var(--vulnerabilidades)}.c-atualizacoes{--c:var(--atualizacoes)}
-.c-meus,.c-salvos{--c:var(--meus)}.c-geral{--c:var(--geral)}.c-tudo{--c:var(--tudo)}
+.c-meus,.c-salvos{--c:var(--meus)}.c-investigacoes{--c:var(--investigacoes)}.c-geral{--c:var(--geral)}.c-tudo{--c:var(--tudo)}
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -311,3 +311,8 @@ header{position:relative}
 .tema option{color:#10292b;background:#fff}
 @media(min-width:761px){.topo .tema{top:-44px}}
 @media(max-width:760px){.tema{top:12px;right:16px}}
+
+.pontos{margin:0;padding-left:22px;max-width:75ch}
+.pontos li{padding:3px 0}
+#conteudo h2:not(.numero){margin:32px 0 8px}
+#conteudo>h2:first-child{margin-top:0}

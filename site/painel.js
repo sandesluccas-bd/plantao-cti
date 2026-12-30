@@ -2,7 +2,7 @@
 const NOMES = {
   tudo: "Tudo", meus: "Meus termos", salvos: "Salvos", exploradas: "Em exploração", ransomware: "Ransomware", phishing: "Phishing e golpes",
   malware: "Malware", apt: "APT e espionagem", vazamentos: "Vazamentos e ataques",
-  vulnerabilidades: "Vulnerabilidades", atualizacoes: "Atualizações", geral: "Outras notícias",
+  vulnerabilidades: "Vulnerabilidades", atualizacoes: "Atualizações", investigacoes: "Investigações", geral: "Outras notícias",
 };
 const EXPLICA = {
   exploradas: "Falhas que já foram usadas em ataques reais, segundo a CISA. São as primeiras a corrigir.",
@@ -13,6 +13,7 @@ const EXPLICA = {
   vazamentos: "Empresas invadidas e dados expostos.",
   vulnerabilidades: "Falhas em programas e equipamentos. Estar aqui não quer dizer que já haja ataques.",
   atualizacoes: "Correções publicadas pelos fabricantes.",
+  investigacoes: "Relatórios técnicos de quem investigou o ataque, bons para criar detecções. Ficam 60 dias no painel.",
   geral: "Mercado, pesquisa, leis e o que não se encaixa nas outras categorias.",
 };
 const POR_PAGINA = 60;
@@ -267,6 +268,7 @@ function cartao(i) {
   corpo.append(info);
   const outras = tambem(i);
   if (outras) corpo.append(outras);
+  corpo.append(comoDetectar(i));
   corpo.append(acoes(i));
   aoAbrir(art, i);
   art.append(selo, corpo); li.append(art);
@@ -301,6 +303,7 @@ function desenharDestaques(mostrar) {
     corpo.append(h, info);
     const outras = tambem(i);
     if (outras) corpo.append(outras);
+  corpo.append(comoDetectar(i));
     corpo.append(acoes(i));
     if (estaLida(i)) li.classList.add("lida");
     aoAbrir(li, i);
@@ -340,6 +343,18 @@ function desenharTermos(mostrar) {
   }));
 }
 
+let tecnicas = [];
+function comoDetectar(i) {
+  const achadas = tecnicasDe(i, tecnicas);
+  if (!achadas.length) return "";
+  const p = el("p", "tambem", "Como detectar: ");
+  achadas.forEach((t, n) => {
+    const a = el("a", "", t.nome);
+    a.href = "deteccao.html#" + t.id;
+    p.append(n ? ", " : "", a);
+  });
+  return p;
+}
 const abertos = new Set();
 function lote(fonte, itens, dia) {
   const chave = fonte + dia, d = el("details", "lote c-" + itens[0].categorias[0]), s = el("summary"), selo = el("span", "selo");
@@ -542,5 +557,6 @@ $("filtros").addEventListener("reset", () => {
 });
 $("busca").addEventListener("input", () => { limite = POR_PAGINA; desenhar(); });
 addEventListener("hashchange", () => { doEndereco(); limite = POR_PAGINA; desenhar(); });
+fetch("deteccoes.json").then(r => r.ok ? r.json() : []).then(t => { tecnicas = t; desenhar(); }).catch(() => { /* a lista funciona sem os atalhos */ });
 carregar();
 setInterval(() => carregar(), 5 * 60 * 1000);
