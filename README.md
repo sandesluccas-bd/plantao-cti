@@ -15,7 +15,7 @@ A ideia veio de um grupo de WhatsApp que publica alertas de segurança. Estas fo
 
 ## Como funciona
 
-1. A cada 30 minutos, o GitHub Actions roda o `coletor.py`. O GitHub pode atrasar um pouco essa execução.
+1. A cada 30 minutos, o GitHub Actions roda o `coletor.py`. Quem marca o ritmo é o `ritmo.yml`, que espera pelo temporizador do ambiente `ritmo`, pede a coleta e recomeça. O agendamento comum fica de reserva, porque o GitHub pula muitos horários.
 2. O coletor baixa as fontes, limpa o texto, classifica e junta com o que já estava publicado.
 3. O resultado vira `site/dados.json`, e o GitHub Pages publica a pasta `site`.
 4. A página aberta confere se há novidades a cada 5 minutos.
@@ -26,8 +26,9 @@ Se uma fonte cair, as outras continuam, e o rodapé do site mostra qual está se
 
 1. O repositório precisa ser **público** para usar o GitHub Pages no plano gratuito.
 2. Em **Settings > Pages > Source**, escolha **GitHub Actions**.
-3. Em **Actions > Atualizar painel**, clique em **Run workflow**.
-4. O endereço aparece no fim da execução, no formato `https://USUARIO.github.io/REPOSITORIO/`.
+3. Em **Settings > Environments**, crie o ambiente `ritmo` com **Wait timer** de 28 minutos. Depois rode **Actions > Ritmo de 30 minutos** uma vez.
+4. Em **Actions > Atualizar painel**, clique em **Run workflow**.
+5. O endereço aparece no fim da execução, no formato `https://USUARIO.github.io/REPOSITORIO/`.
 
 ## Fontes
 
