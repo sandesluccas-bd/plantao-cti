@@ -506,7 +506,8 @@
    "spl": "| makeresults format=csv data=\"usuario,ip,action\nana,198.51.100.7,failure\nana,198.51.100.7,failure\nana,198.51.100.7,success\nbruno,203.0.113.9,success\ncarla,203.0.113.9,failure\"\n| stats count(eval(action=\"failure\")) as falhas\n    count(eval(action=\"success\")) as sucessos by usuario ip",
    "desafio": "Mostre só quem falhou duas vezes ou mais e também conseguiu entrar.",
    "resposta": "| where falhas>=2 AND sucessos>=1",
-   "porque": "O where vem depois do stats porque falhas e sucessos só passam a existir ali. Deve sobrar só a Ana."
+   "porque": "O where vem depois do stats porque falhas e sucessos só passam a existir ali. Deve sobrar só a Ana.",
+   "validada": "2026-12-31"
   },
   {
    "id": "ordem",
@@ -516,7 +517,8 @@
    "spl": "| makeresults format=csv data=\"ordem,usuario,action\n1,ana,failure\n2,bruno,success\n3,ana,failure\n4,bruno,failure\n5,ana,success\n6,bruno,failure\"\n| streamstats count(eval(action=\"failure\")) as falhas_antes by usuario",
    "desafio": "Traga só o login com sucesso que veio depois de duas falhas.",
    "resposta": "| where action=\"success\" AND falhas_antes>=2",
-   "porque": "O Bruno também tem duas falhas, mas depois do sucesso. Em logs reais, use '| sort 0 _time' antes, porque o Splunk devolve o mais novo primeiro."
+   "porque": "O Bruno também tem duas falhas, mas depois do sucesso. Em logs reais, use '| sort 0 _time' antes, porque o Splunk devolve o mais novo primeiro.",
+   "validada": "2026-12-31"
   },
   {
    "id": "normal",
@@ -526,7 +528,8 @@
    "spl": "| makeresults format=csv data=\"dia,maquina,megas\n1,NOTE-01,100\n2,NOTE-01,120\n3,NOTE-01,110\n4,NOTE-01,900\n1,SRV-01,5000\n2,SRV-01,5200\n3,SRV-01,5100\n4,SRV-01,5300\"\n| eventstats median(megas) as normal by maquina",
    "desafio": "Mostre os dias em que a máquina enviou mais que três vezes o normal dela.",
    "resposta": "| where megas > normal*3",
-   "porque": "Um limite fixo de 1000 marcaria o servidor todo dia e nunca o notebook. A mediana quase não se mexe com um único dia fora da curva."
+   "porque": "Um limite fixo de 1000 marcaria o servidor todo dia e nunca o notebook. A mediana quase não se mexe com um único dia fora da curva.",
+   "validada": "2026-12-31"
   },
   {
    "id": "extrair",
@@ -536,7 +539,8 @@
    "spl": "| makeresults\n| eval _raw=\"login negado user=ana src=198.51.100.7 port=52344\"\n| rex \"user=(?<usuario>\\S+)\\s+src=(?<ip>\\d+\\.\\d+\\.\\d+\\.\\d+)\"\n| table usuario ip",
    "desafio": "Crie também o campo porta.",
    "resposta": "| makeresults\n| eval _raw=\"login negado user=ana src=198.51.100.7 port=52344\"\n| rex \"user=(?<usuario>\\S+)\\s+src=(?<ip>\\d+\\.\\d+\\.\\d+\\.\\d+)\\s+port=(?<porta>\\d+)\"\n| table usuario ip porta",
-   "porque": "Cada (?<nome>...) vira um campo. Se você usa a mesma extração em várias buscas, o lugar dela é no add-on, não na busca."
+   "porque": "Cada (?<nome>...) vira um campo. Se você usa a mesma extração em várias buscas, o lugar dela é no add-on, não na busca.",
+   "validada": "2026-12-31"
   },
   {
    "id": "excecoes",
@@ -547,14 +551,15 @@
    "spl": "| makeresults format=csv data=\"ip,motivo,vence\n198.51.100.7,Teste de seguranca aprovado,2099-12-31\n203.0.113.9,Fornecedor antigo,2020-01-01\"\n| outputlookup estudo_excecoes.csv",
    "desafio": "Monte uma lista com esses dois IPs e mais o 192.0.2.50. Retire só os que têm exceção ainda válida.",
    "resposta": "| makeresults format=csv data=\"ip\n198.51.100.7\n203.0.113.9\n192.0.2.50\"\n| lookup estudo_excecoes.csv ip OUTPUT motivo vence\n| where isnull(vence) OR strptime(vence,\"%Y-%m-%d\") < now()",
-   "porque": "O fornecedor antigo volta a aparecer porque a exceção venceu. Exceção sem prazo vira ponto cego."
+   "porque": "O fornecedor antigo volta a aparecer porque a exceção venceu. Exceção sem prazo vira ponto cego.",
+   "validada": "2026-12-31"
   },
   {
    "id": "cim",
    "nome": "Uma regra para várias fontes",
    "ideia": "O CIM dá o mesmo nome aos campos de fontes diferentes. O tstats consulta esse modelo e fica muito rápido quando ele está acelerado.",
    "noSoc": "Uma regra só cobre Windows, VPN e nuvem.",
-   "aviso": "Precisa do app Splunk Common Information Model e de logs de login normalizados.",
+   "aviso": "Precisa do app Splunk Common Information Model e de logs de login normalizados. Se aparecer \"Data model 'Authentication' was not found\", o app não está instalado.",
    "spl": "| tstats summariesonly=false count from datamodel=Authentication\n    where Authentication.action=\"failure\" earliest=-24h\n    by Authentication.src Authentication.user\n| rename \"Authentication.*\" as \"*\"\n| sort - count",
    "desafio": "Encontre origens que falharam em dez contas diferentes ou mais.",
    "resposta": "| tstats summariesonly=false dc(Authentication.user) as contas count\n    from datamodel=Authentication\n    where Authentication.action=\"failure\" earliest=-24h by Authentication.src\n| rename \"Authentication.*\" as \"*\"\n| where contas>=10",
@@ -569,7 +574,8 @@
    "spl": "| tstats latest(_time) as ultimo where index=* earliest=-7d by index sourcetype\n| eval horas=round((now()-ultimo)/3600,1)\n| where horas>4\n| sort - horas\n| convert ctime(ultimo)",
    "desafio": "Meça o atraso entre o evento acontecer e chegar ao Splunk, em uma fonte.",
    "resposta": "index=SEU_INDEX earliest=-4h\n| eval atraso=_indextime-_time\n| stats median(atraso) as normal perc95(atraso) as pior_caso by sourcetype",
-   "porque": "Se o pior caso for 10 minutos e a regra olha só os últimos 5, ela perde eventos. Atraso negativo costuma ser fuso horário errado."
+   "porque": "Se o pior caso for 10 minutos e a regra olha só os últimos 5, ela perde eventos. Atraso negativo costuma ser fuso horário errado.",
+   "validada": "2026-12-31"
   },
   {
    "id": "regra-ruidosa",
@@ -580,7 +586,8 @@
    "spl": "index=_internal sourcetype=scheduler savedsearch_name=* earliest=-7d\n| stats count(eval(status=\"success\")) as execucoes\n    count(eval(status=\"skipped\")) as puladas\n    sum(result_count) as resultados by app savedsearch_name\n| sort - resultados",
    "desafio": "Liste as regras que rodaram e nunca trouxeram resultado.",
    "resposta": "| where execucoes>0 AND (resultados=0 OR isnull(resultados))",
-   "porque": "Nunca disparar pode ser bom sinal ou regra quebrada. Teste com um evento de exemplo. Regra pulada é pior: naquele horário ninguém estava olhando."
+   "porque": "Nunca disparar pode ser bom sinal ou regra quebrada. Teste com um evento de exemplo. Regra pulada é pior: naquele horário ninguém estava olhando.",
+   "validada": "2026-12-31"
   },
   {
    "id": "risco",
@@ -590,7 +597,8 @@
    "spl": "| makeresults format=csv data=\"entidade,regra,tatica,pontos\nana,Login de lugar novo,Acesso inicial,20\nana,Regra de caixa criada,Persistencia,30\nana,Download acima do normal,Exfiltracao,40\nbruno,Senha errada,Acesso a credenciais,10\nbruno,Senha errada,Acesso a credenciais,10\nbruno,Senha errada,Acesso a credenciais,80\"\n| stats sum(pontos) as total dc(regra) as regras dc(tatica) as taticas\n    values(regra) as motivos by entidade",
    "desafio": "Alerte só quem tem pontos de três táticas ou mais.",
    "resposta": "| where taticas>=3",
-   "porque": "O Bruno soma mais pontos, mas é a mesma regra repetida. A Ana tem menos pontos e uma história completa de ataque."
+   "porque": "O Bruno soma mais pontos, mas é a mesma regra repetida. A Ana tem menos pontos e uma história completa de ataque.",
+   "validada": "2026-12-31"
   }
  ]
 }

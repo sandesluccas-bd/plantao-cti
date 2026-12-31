@@ -20,10 +20,10 @@ function lista(itens) {
 }
 
 // Uma busca só vira "validada" quando o JSON traz a data do teste, como "validada": "2027-01-15".
-function estadoBusca(validada) {
+function estadoBusca(validada, pronta) {
   const p = el("p", "estado-busca" + (validada ? " validada" : ""));
   p.append(el("b", "", validada ? "Validada em laboratório" : "Exemplo"), validada
-    ? ` em ${validada.split("-").reverse().join("/")}. Troque o index e confira os nomes dos campos.`
+    ? ` em ${validada.split("-").reverse().join("/")}. ${pronta ? "Roda como está, sem trocar nada." : "Confira o index e os nomes dos campos do seu ambiente."}`
     : ", ainda não validado em laboratório. Troque o index e confira os nomes dos campos.");
   return p;
 }

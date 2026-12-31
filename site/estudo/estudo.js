@@ -69,7 +69,7 @@ function aula(a) {
   });
   const partes = [el("h2", "numero", a.nome), el("p", "", a.ideia), el("h2", "", "No dia a dia do SOC"), el("p", "", a.noSoc), el("h2", "", "Rode esta busca")];
   if (a.aviso) partes.push(el("p", "", a.aviso));
-  partes.push(codigo(a.spl), estadoBusca(a.validada), acoes(copiar(a.spl, "Copiar busca")),
+  partes.push(codigo(a.spl), estadoBusca(a.validada, a.spl.includes("makeresults")), acoes(copiar(a.spl, "Copiar busca")),
     el("h2", "", "Desafio"), el("p", "", a.desafio), resposta,
     acoes(marcar, ...(prox ? [link("#splunk-" + prox.id, "Próximo passo", "mais")] : []), link("#splunk", "Ver a trilha", "mais")));
   return partes;
