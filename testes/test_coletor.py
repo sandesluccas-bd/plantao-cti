@@ -132,6 +132,18 @@ class Coletor(unittest.TestCase):
             self.assertIn(caso["resposta"], ("ataque", "esperado", "falta"))
             self.assertEqual(sum(bool(e.get("chave")) for e in caso["evidencias"]), 1, caso["id"])
 
+    def test_catalogo_de_tecnologias(self):
+        import re
+        site = Path(c.__file__).parent / "site"
+        itens = [t for g in json.loads((site / "tecnologias.json").read_text("utf-8")) for t in g["itens"]]
+        self.assertEqual(len({t["id"] for t in itens}), len(itens))
+        fontes = {f["nome"] for f in json.loads((site.parent / "fontes.json").read_text("utf-8"))["fontes"]}
+        for t in itens:
+            re.compile(t["pistas"])
+            self.assertNotIn("(?<", t["pistas"], "celular antigo não aceita")
+            if "fonte" in t:
+                self.assertIn(t["fonte"], fontes)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -58,12 +58,13 @@ header :focus-visible{outline-color:#fff}
 /* Corpo */
 .corpo{max-width:1440px;margin:0 auto;padding:28px 32px 0;display:grid;grid-template-columns:252px minmax(0,1fr);gap:0 36px;align-items:start}
 .com-alerta{grid-template-columns:252px minmax(0,1fr) 320px}
-#categorias{grid-column:1;grid-row:1/5}
+#categorias{grid-column:1;grid-row:1/6}
+#afeta,#ambiente{grid-column:2;grid-row:2;max-width:900px;min-width:0;margin-bottom:28px}
 #filtros{grid-column:2;grid-row:1;max-width:900px;min-width:0}
-#destaques,#termos{grid-column:2;grid-row:2;max-width:900px;min-width:0;margin-bottom:32px}
-main{grid-column:2;grid-row:4}
-.corpo{grid-template-rows:auto auto auto 1fr}
-.com-alerta aside{grid-column:3;grid-row:1/5}
+#destaques,#termos{grid-column:2;grid-row:3;max-width:900px;min-width:0;margin-bottom:32px}
+main{grid-column:2;grid-row:5}
+.corpo{grid-template-rows:auto auto auto auto 1fr}
+.com-alerta aside{grid-column:3;grid-row:1/6}
 main{outline:0;max-width:900px;min-width:0}
 #categorias{position:sticky;top:16px;display:grid;gap:2px}
 #categorias button{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;font:inherit;color:inherit;text-align:left;white-space:nowrap;background:none;border:0;border-radius:8px;cursor:pointer}
@@ -200,7 +201,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--folha);border-r
 /* Tela média e celular: o destaque vira uma faixa que desliza */
 @media(max-width:1180px){
   .com-alerta{grid-template-columns:252px minmax(0,1fr)}
-  .com-alerta aside{grid-column:2;grid-row:3}
+  .com-alerta aside{grid-column:2;grid-row:4}
   aside{position:static;margin-bottom:28px;min-width:0}
   aside ol{display:flex;gap:12px;overflow-x:auto;margin:0 -20px;padding:4px 20px 12px;scroll-snap-type:x proximity;scroll-padding:20px}
   aside li{flex:0 0 min(240px,72%);border:1px solid var(--linha);border-radius:8px;padding:12px;scroll-snap-align:start}
@@ -375,3 +376,26 @@ footer a{color:var(--link);text-underline-offset:3px}
 .estado-busca b{color:var(--phishing)}
 .estado-busca.validada b{color:var(--atualizacoes)}
 @media(max-width:760px){.sessao{grid-template-columns:1fr}}
+
+/* Isso me afeta? e Meu ambiente */
+.c-ambiente{--c:var(--link)}
+#afeta,#ambiente{background:var(--folha);border-radius:12px;padding:20px}
+#afeta{border:2px solid var(--link)}
+#afeta h2,#ambiente h2{font-size:1.75rem;line-height:1.15;font-weight:800;letter-spacing:-.02em}
+#afeta>p,#ambiente>p{color:var(--suave);margin-top:6px;max-width:70ch}
+#afeta li{padding:14px 0;border-bottom:1px solid var(--linha)}
+#afeta ol:not(:empty){margin-top:8px}
+#afeta .dados{margin-top:4px}
+#afeta .mais{margin-top:16px}
+.uso{font-weight:600;color:var(--link)}
+#ambiente details{margin-top:14px}
+#ambiente summary{font-weight:600;color:var(--link);min-height:44px;padding:10px 0}
+#ambiente fieldset{border:0;margin:18px 0 0;padding:0;min-width:0;display:flex;flex-wrap:wrap;gap:8px}
+#ambiente legend{font-weight:600;padding:0 0 8px}
+#ambiente label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 10px;border:1px solid var(--linha);border-radius:8px;cursor:pointer}
+#ambiente label:has(:checked){border-color:var(--link);background:color-mix(in srgb,var(--link) 10%,transparent)}
+#ambiente input{width:20px;height:20px;margin:0;padding:0;accent-color:var(--link)}
+#ambiente .ajuda{font-size:.9375rem}
+#ambiente-aviso:empty{display:none}
+#termos p a{color:var(--link);text-underline-offset:3px}
+@media(max-width:760px){#afeta,#ambiente{padding:16px 14px;margin:6px 0 20px}#afeta h2,#ambiente h2{font-size:1.5rem}#afeta li:nth-child(n+4){display:none}}

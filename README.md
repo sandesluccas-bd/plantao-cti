@@ -86,6 +86,7 @@ Os endereços antigos (`soc.html`, `cti.html`, `glossario.html`) levam para os n
 ## Recursos do painel
 
 - **O que importa hoje:** até 5 casos das últimas 24 horas. Contam pontos a exploração confirmada, zero-day, ransomware, CVSS a partir de 9 e a quantidade de fontes. O motivo aparece em cada item. A regra está em `destacar`, no `coletor.py`.
+- **Isso me afeta? e Meu ambiente:** a pessoa marca as tecnologias que usa, e o painel separa por urgência. O catálogo fica em `site/tecnologias.json` (`pistas` são expressões regulares, sem acento e em minúsculas) e as regras, em `site/ambiente.js`. Só o título conta. A lista fica só no navegador.
 - **Meus termos:** cada pessoa cadastra o que acompanha. A lista fica só no navegador e não vai para o repositório. A busca aceita plural e pares em português e inglês (`PARES`, no `painel.js`).
 - **Tema:** automático, claro ou escuro, no botão do topo. A escolha fica no navegador.
 - **Filtros:** por período, por fonte e para esconder as lidas.

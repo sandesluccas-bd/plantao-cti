@@ -1,0 +1,358 @@
+[
+ {
+  "grupo": "Microsoft",
+  "itens": [
+   {
+    "id": "windows",
+    "nome": "Windows",
+    "pistas": "windows(?! (of|into))|win32k|hyper-v|iis|asp\\.net|\\.net framework|smb (flaw|aes|signing|client|server)"
+   },
+   {
+    "id": "office",
+    "nome": "Microsoft 365 e Office",
+    "pistas": "microsoft 365|office 365|microsoft (office|outlook|word|excel|teams)|outlook|onedrive|onenote"
+   },
+   {
+    "id": "exchange",
+    "nome": "Exchange",
+    "pistas": "exchange (server|online)|microsoft exchange"
+   },
+   {
+    "id": "sharepoint",
+    "nome": "SharePoint",
+    "pistas": "sharepoint"
+   },
+   {
+    "id": "identidade-ms",
+    "nome": "Active Directory e Entra ID",
+    "pistas": "active directory|entra( id)?|azure ad|kerberos|adfs|netlogon"
+   },
+   {
+    "id": "azure",
+    "nome": "Azure",
+    "pistas": "azure"
+   },
+   {
+    "id": "defender",
+    "nome": "Microsoft Defender e Sentinel",
+    "pistas": "microsoft defender|windows defender|microsoft sentinel"
+   },
+   {
+    "id": "sql-server",
+    "nome": "SQL Server",
+    "pistas": "sql server|mssql"
+   }
+  ]
+ },
+ {
+  "grupo": "Rede e acesso remoto",
+  "itens": [
+   {
+    "id": "fortinet",
+    "nome": "Fortinet",
+    "pistas": "fortinet|forti(gate|os|web|manager|analyzer|client|mail|proxy|siem|sandbox|voice|ems|nac|adc)",
+    "comenta": true,
+    "fonte": "Fortinet PSIRT"
+   },
+   {
+    "id": "cisco",
+    "nome": "Cisco",
+    "pistas": "cisco(?! talos)|anyconnect",
+    "comenta": true,
+    "fonte": "Cisco PSIRT"
+   },
+   {
+    "id": "palo-alto",
+    "nome": "Palo Alto Networks",
+    "pistas": "palo alto(?! networks unit)|pan-os|globalprotect|cortex xdr",
+    "comenta": true,
+    "fonte": "Palo Alto PSIRT"
+   },
+   {
+    "id": "citrix",
+    "nome": "Citrix e NetScaler",
+    "pistas": "citrix|netscaler|citrixbleed"
+   },
+   {
+    "id": "ivanti",
+    "nome": "Ivanti",
+    "pistas": "ivanti|pulse secure"
+   },
+   {
+    "id": "sonicwall",
+    "nome": "SonicWall",
+    "pistas": "sonicwall|sonicos"
+   },
+   {
+    "id": "f5",
+    "nome": "F5 BIG-IP",
+    "pistas": "f5|big-ip"
+   },
+   {
+    "id": "check-point",
+    "nome": "Check Point",
+    "pistas": "check point(?! research)",
+    "comenta": true
+   },
+   {
+    "id": "juniper",
+    "nome": "Juniper",
+    "pistas": "juniper|junos"
+   },
+   {
+    "id": "mikrotik",
+    "nome": "MikroTik",
+    "pistas": "mikrotik|routeros"
+   },
+   {
+    "id": "cloudflare",
+    "nome": "Cloudflare",
+    "pistas": "cloudflare",
+    "comenta": true
+   }
+  ]
+ },
+ {
+  "grupo": "Nuvem e aplicativos online",
+  "itens": [
+   {
+    "id": "aws",
+    "nome": "AWS",
+    "pistas": "aws|amazon (web services|s3|ec2|bedrock)",
+    "comenta": true
+   },
+   {
+    "id": "google-cloud",
+    "nome": "Google Cloud e Workspace",
+    "pistas": "google (cloud|workspace)|gcp|gmail",
+    "comenta": true
+   },
+   {
+    "id": "salesforce",
+    "nome": "Salesforce",
+    "pistas": "salesforce|sfdc"
+   },
+   {
+    "id": "servicenow",
+    "nome": "ServiceNow",
+    "pistas": "servicenow"
+   },
+   {
+    "id": "okta",
+    "nome": "Okta",
+    "pistas": "okta"
+   },
+   {
+    "id": "atlassian",
+    "nome": "Jira e Confluence",
+    "pistas": "atlassian|jira|confluence|bitbucket"
+   },
+   {
+    "id": "slack",
+    "nome": "Slack",
+    "pistas": "slack"
+   },
+   {
+    "id": "zoom",
+    "nome": "Zoom",
+    "pistas": "zoom (workplace|client|rooms|meetings?|video)"
+   }
+  ]
+ },
+ {
+  "grupo": "Servidores e bancos de dados",
+  "itens": [
+   {
+    "id": "linux",
+    "nome": "Linux",
+    "pistas": "linux",
+    "exceto": "kali linux"
+   },
+   {
+    "id": "ubuntu",
+    "nome": "Ubuntu",
+    "pistas": "ubuntu",
+    "fonte": "Ubuntu"
+   },
+   {
+    "id": "red-hat",
+    "nome": "Red Hat",
+    "pistas": "red ?hat|rhel|openshift"
+   },
+   {
+    "id": "vmware",
+    "nome": "VMware",
+    "pistas": "vmware|vcenter|esxi|vsphere"
+   },
+   {
+    "id": "backup",
+    "nome": "Veeam e Acronis",
+    "pistas": "veeam|acronis"
+   },
+   {
+    "id": "monitoramento",
+    "nome": "Grafana e Zabbix",
+    "pistas": "grafana|zabbix"
+   },
+   {
+    "id": "suporte",
+    "nome": "GLPI e ManageEngine",
+    "pistas": "glpi|pluginsglpi|manageengine"
+   },
+   {
+    "id": "apache",
+    "nome": "Apache",
+    "pistas": "apache(?! software foundation)|tomcat|log4j"
+   },
+   {
+    "id": "nginx",
+    "nome": "NGINX",
+    "pistas": "nginx"
+   },
+   {
+    "id": "oracle",
+    "nome": "Oracle",
+    "pistas": "oracle\\w*|weblogic|peoplesoft"
+   },
+   {
+    "id": "sap",
+    "nome": "SAP",
+    "pistas": "sap|netweaver"
+   },
+   {
+    "id": "bancos-abertos",
+    "nome": "PostgreSQL, MySQL, MongoDB e Redis",
+    "pistas": "postgres(ql)?|mysql|mariadb|mongodb|mongobleed|redis"
+   }
+  ]
+ },
+ {
+  "grupo": "Desenvolvimento",
+  "itens": [
+   {
+    "id": "github",
+    "nome": "GitHub",
+    "pistas": "github",
+    "comenta": true
+   },
+   {
+    "id": "gitlab",
+    "nome": "GitLab",
+    "pistas": "gitlab"
+   },
+   {
+    "id": "jenkins",
+    "nome": "Jenkins",
+    "pistas": "jenkins"
+   },
+   {
+    "id": "containers",
+    "nome": "Docker e Kubernetes",
+    "pistas": "docker|kubernetes|k8s|containerd|runc"
+   },
+   {
+    "id": "npm",
+    "nome": "npm e Node.js",
+    "pistas": "npm|node\\.?js"
+   },
+   {
+    "id": "python",
+    "nome": "Python e PyPI",
+    "pistas": "pypi|python|django"
+   },
+   {
+    "id": "java",
+    "nome": "Java e Spring",
+    "pistas": "spring (boot|framework|security|cloud)|java(?!script)"
+   },
+   {
+    "id": "php",
+    "nome": "PHP e Laravel",
+    "pistas": "php|laravel"
+   },
+   {
+    "id": "drupal",
+    "nome": "Drupal e Joomla",
+    "pistas": "drupal|joomla"
+   },
+   {
+    "id": "wordpress",
+    "nome": "WordPress",
+    "pistas": "wordpress|woocommerce|elementor"
+   }
+  ]
+ },
+ {
+  "grupo": "Ferramentas de segurança",
+  "itens": [
+   {
+    "id": "splunk",
+    "nome": "Splunk",
+    "pistas": "splunk"
+   },
+   {
+    "id": "trend-micro",
+    "nome": "Trend Micro",
+    "pistas": "trend ?(micro|ai|vision one)|apex one",
+    "comenta": true
+   },
+   {
+    "id": "crowdstrike",
+    "nome": "CrowdStrike",
+    "pistas": "crowdstrike|falcon sensor",
+    "comenta": true
+   },
+   {
+    "id": "trellix",
+    "nome": "Trellix",
+    "pistas": "trellix"
+   },
+   {
+    "id": "elastic",
+    "nome": "Elastic",
+    "pistas": "elastic ?search|kibana|logstash",
+    "comenta": true
+   },
+   {
+    "id": "cofres",
+    "nome": "Gerenciadores de senha",
+    "pistas": "1password|bitwarden|lastpass|keepass|cyberark|delinea"
+   }
+  ]
+ },
+ {
+  "grupo": "Computadores e celulares",
+  "itens": [
+   {
+    "id": "navegadores",
+    "nome": "Chrome e Edge",
+    "pistas": "chrome|chromium|microsoft edge"
+   },
+   {
+    "id": "firefox",
+    "nome": "Firefox",
+    "pistas": "firefox|mozilla"
+   },
+   {
+    "id": "apple",
+    "nome": "iPhone e Mac",
+    "pistas": "iphones?|ipados|ios|macos|macs?|safari|apple"
+   },
+   {
+    "id": "android",
+    "nome": "Android",
+    "pistas": "android|samsung galaxy"
+   },
+   {
+    "id": "adobe",
+    "nome": "Adobe",
+    "pistas": "adobe|acrobat|coldfusion|magento"
+   },
+   {
+    "id": "acesso-remoto",
+    "nome": "TeamViewer, AnyDesk e ScreenConnect",
+    "pistas": "teamviewer|anydesk|screenconnect|connectwise|beyondtrust"
+   }
+  ]
+ }
+]

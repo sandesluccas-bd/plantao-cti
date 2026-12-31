@@ -1,6 +1,6 @@
 "use strict";
 const NOMES = {
-  tudo: "Tudo", meus: "Meus termos", salvos: "Salvos", exploradas: "Em exploração", ransomware: "Ransomware", phishing: "Phishing e golpes",
+  tudo: "Tudo", ambiente: "Meu ambiente", meus: "Meus termos", salvos: "Salvos", exploradas: "Em exploração", ransomware: "Ransomware", phishing: "Phishing e golpes",
   malware: "Malware", apt: "APT e espionagem", vazamentos: "Vazamentos e ataques",
   vulnerabilidades: "Vulnerabilidades", atualizacoes: "Atualizações", investigacoes: "Investigações", geral: "Outras notícias",
 };
@@ -73,10 +73,7 @@ const PARES = [["banco", "bank", "banking"], ["vazamento", "breach", "leak"], ["
   ["saude", "health", "healthcare"], ["governo", "government"], ["celular", "smartphone"], ["roteador", "router"], ["navegador", "browser"]];
 const GRUPOS = {
   "Bancos e pagamentos": ["banco", "cartão", "pagamento", "Pix", "SWIFT"],
-  "Microsoft": ["Microsoft", "Windows", "Exchange", "SharePoint", "Active Directory", "Entra ID"],
-  "Rede e VPN": ["Fortinet", "Palo Alto", "Cisco", "Citrix", "SonicWall", "Ivanti"],
-  "Nuvem e SaaS": ["Salesforce", "ServiceNow", "Okta", "AWS", "Azure", "Google Cloud"],
-  "Desenvolvimento": ["npm", "PyPI", "GitHub", "Docker", "Kubernetes", "Jenkins"],
+  "Grupos de ransomware": ["LockBit", "Akira", "Qilin", "RansomHub"],
   "Brasil": ["Brasil"],
 };
 const escapar = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -105,6 +102,29 @@ function padrao(t) {
 const achaTermo = (i, t) => padrao(t).test(i.busca);
 const marcar = () => dados?.itens.forEach(i => { i.meus = termos.filter(t => achaTermo(i, t)); });
 
+// Tecnologias que a pessoa usa ou protege. Também ficam só no navegador dela.
+const NIVEIS = { 1: ["Verificar agora", "Há exploração confirmada ou relatada. Veja se você usa a versão atingida."],
+  2: ["Avaliar logo", "Falha grave ou recente, ou incidente no próprio fornecedor."],
+  3: ["Correções publicadas", "Avisos dos fabricantes, para entrar na rotina de atualização."],
+  4: ["Só citadas", "A notícia fala da tecnologia, mas não aponta falha nela."] };
+let catalogo = [], ambiente = null;
+try { const g = JSON.parse(guardar.ler("ambiente")); if (Array.isArray(g)) ambiente = g.filter(x => typeof x === "string"); } catch { /* começa sem nada marcado */ }
+// Quem já acompanhava "Fortinet" nos termos encontra Fortinet marcado na primeira vez.
+let vieramDosTermos = false;
+function iniciarAmbiente() {
+  if (ambiente || !catalogo.length) return;
+  ambiente = catalogo.filter(t => termos.some(x => padrao(x).test(palavras(t.nome)) || t.nomeia.test(palavras(x)))).map(t => t.id);
+  vieramDosTermos = ambiente.length > 0;
+}
+const escolhidas = () => catalogo.filter(t => ambiente?.includes(t.id));
+function marcarAmbiente() {
+  const minhas = escolhidas();
+  dados?.itens.forEach(i => {
+    const partes = [i, ...i.outras], t = minhas.filter(t => partes.some(x => atinge(x, t)));
+    i.afeta = t.length ? { tecnologias: t.map(x => x.nome), nivel: urgencia(partes, cves, t) } : null;
+  });
+}
+
 // Salvas e lidas ficam só no navegador. A salva guarda uma cópia, porque o painel apaga notícias depois de 14 dias.
 const lerJson = (k, vazio) => { try { return JSON.parse(guardar.ler(k)) || vazio; } catch { return vazio; } };
 let salvas = lerJson("salvas", []), lidas = new Set(lerJson("lidas", []));
@@ -127,7 +147,7 @@ function alternarSalva(i) {
   const tinha = estaSalva(i), meus = ids(i);
   salvas = salvas.filter(s => !meus.includes(s.id));
   if (!tinha) {
-    const { outras, busca, meus: _, grupo, ...copia } = i;
+    const { outras, busca, meus: _, afeta, grupo, ...copia } = i;
     salvas = [copia, ...salvas].slice(0, 300);
   }
   const ok = gravarLista("salvas", salvas);
@@ -194,7 +214,7 @@ const filtrando = () => Boolean(filtro.dias || filtro.fonte || filtro.semLidas);
 const passa = i => (!filtro.dias || Date.now() - (i.so_dia ? diaDe(i).setHours(23, 59) : new Date(i.data)) <= filtro.dias * 864e5)
   && (!filtro.fonte || [i, ...i.outras].some(x => x.fonte === filtro.fonte)) && !(filtro.semLidas && estaLida(i));
 
-const naCategoria = (i, c) => c === "tudo" || (c === "meus" ? i.meus.length > 0 : i.categorias.includes(c));
+const naCategoria = (i, c) => c === "tudo" || (c === "meus" ? i.meus.length > 0 : c === "ambiente" ? Boolean(i.afeta) : i.categorias.includes(c));
 
 // A mesma notícia em várias fontes vira um item só, com os outros links junto.
 function juntar(itens) {
@@ -268,6 +288,8 @@ function cartao(i) {
   if (i.cvss) info.append(nota(i));
   if (i.prazo) info.append(prazo(i));
   for (const t of i.meus) info.append(el("span", "meu", t));
+  if (i.afeta) info.append(el("span", "uso", i.afeta.tecnologias.join(", ")));
+  if (i.afeta && categoria === "ambiente") info.prepend(el("span", i.afeta.nivel[0] === 1 ? "motivo" : "uso", i.afeta.nivel[1]));
   corpo.append(info);
   const outras = tambem(i);
   if (outras) corpo.append(outras);
@@ -289,6 +311,67 @@ function tambem(i) {
     p.append(n ? ", " : "", a);
   });
   return p;
+}
+
+// No topo, só o que pede ação: níveis 1 e 2 da última semana.
+function desenharAfeta(mostrar) {
+  $("afeta").hidden = !mostrar || !catalogo.length;
+  if ($("afeta").hidden) return;
+  const n = escolhidas().length, botao = $("afeta-todas");
+  const urgentes = dados.itens.filter(i => i.afeta && i.afeta.nivel[0] <= 2 && passa(i) && Date.now() - diaDe(i) < 8 * 864e5)
+    .sort((a, b) => a.afeta.nivel[0] - b.afeta.nivel[0] || (a.data < b.data ? 1 : -1));
+  const lista = urgentes.slice(0, 5), agora = urgentes.filter(i => i.afeta.nivel[0] === 1).length;
+  $("afeta-texto").textContent = !n ? "Marque as tecnologias que você usa ou protege, e o site mostra primeiro o que atinge cada uma."
+    : !urgentes.length ? `Nada urgente na última semana para ${n === 1 ? "a tecnologia que você marcou" : `as ${n} tecnologias que você marcou`}. Isso vale só para as fontes do site.`
+    : `${agora ? `${agora} para verificar agora` : "Nenhuma com exploração relatada"} e ${urgentes.length - agora} para avaliar, na última semana.`;
+  $("afeta-lista").replaceChildren(...lista.map(i => {
+    const p = partir(i), li = el("li"), h = el("h3"), info = el("p", "dados");
+    h.append(p.cve ? linkCve(p.cve, p.titulo) : i.fonte === "NVD" ? linkCve(p.titulo) : link(i, p.titulo));
+    info.append(el("span", "uso", i.afeta.tecnologias.join(", ")), el("span", i.afeta.nivel[0] === 1 ? "motivo" : "", i.afeta.nivel[1]), el("span", "", i.fonte), el("span", "", diaDe(i).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })));
+    if (i.prazo) info.append(prazo(i));
+    li.append(h, info);
+    if (estaLida(i)) li.classList.add("lida");
+    aoAbrir(li, i);
+    return li;
+  }));
+  botao.textContent = !n ? "Escolher tecnologias" : "Ver tudo do meu ambiente";
+}
+let montouEscolha = false;
+function desenharAmbiente(mostrar) {
+  $("ambiente").hidden = !mostrar || !catalogo.length;
+  if ($("ambiente").hidden) return;
+  const n = escolhidas().length;
+  $("ambiente-resumo").textContent = n ? `${n} ${n === 1 ? "tecnologia marcada" : "tecnologias marcadas"}. Mudar a lista` : "Escolher tecnologias";
+  if (montouEscolha) return;
+  montouEscolha = true;
+  $("ambiente-escolha").open = !n || vieramDosTermos;
+  if (vieramDosTermos) $("ambiente-aviso").textContent = "Já marquei o que estava nos seus termos. Confira e ajuste.";
+  $("ambiente-grupos").replaceChildren(...[...new Set(catalogo.map(t => t.grupo))].map(g => {
+    const f = el("fieldset"); f.append(el("legend", "", g));
+    f.append(...catalogo.filter(t => t.grupo === g).map(t => {
+      const l = el("label"), c = el("input");
+      c.type = "checkbox"; c.checked = ambiente.includes(t.id);
+      c.onchange = () => {
+        ambiente = c.checked ? [...ambiente, t.id] : ambiente.filter(x => x !== t.id);
+        $("ambiente-aviso").textContent = gravarLista("ambiente", ambiente) ? "" : "Este navegador não permite salvar. A lista vale só até você fechar a página.";
+        marcarAmbiente(); desenhar();
+      };
+      l.append(c, el("span", "", t.nome)); return l;
+    }));
+    return f;
+  }));
+}
+function porUrgencia(itens) {
+  const partes = [];
+  for (const [n, [nome, texto]] of Object.entries(NIVEIS)) {
+    const doNivel = itens.filter(i => i.afeta.nivel[0] === Number(n));
+    if (!doNivel.length) continue;
+    partes.push(el("h2", "", `${nome} (${doNivel.length})`), el("p", "explica", texto));
+    const emLote = i => n === "3" && Object.hasOwn(LOTES, i.fonte), soltos = doNivel.filter(i => !emLote(i)), mostra = soltos.slice(0, limite);
+    if (mostra.length) { const ol = el("ol", "feed"); ol.append(...mostra.map(cartao)); partes.push(ol); }
+    for (const f of Object.keys(LOTES)) { const l = doNivel.filter(i => emLote(i) && i.fonte === f); if (l.length) partes.push(lote(f, l, "ambiente")); }
+  }
+  return partes;
 }
 
 function desenharDestaques(mostrar) {
@@ -443,6 +526,8 @@ function desenhar() {
   const resumido = categoria === "tudo" && !termo && !filtro.fonte;
   desenharAlerta(resumido);
   desenharTermos(categoria === "meus");
+  desenharAfeta(resumido);
+  desenharAmbiente(categoria === "ambiente");
   const noTopo = desenharDestaques(resumido);
   const feed = resumido ? itens.filter(i => i.fonte !== KEV && !noTopo.has(i.id)) : itens;
   const emLote = i => resumido && Object.hasOwn(LOTES, i.fonte);
@@ -450,12 +535,13 @@ function desenhar() {
   const partes = [], dias = new Map();
   if (EXPLICA[categoria]) {
     const p = el("p", "explica", EXPLICA[categoria] + " "), a = el("a", "", "Ver glossário");
-    a.href = "glossario.html";
+    a.href = "estudo/glossario.html";
     p.append(a);
     partes.push(p);
   }
   let soltos = 0, faltam = false;
-  for (const i of feed) {
+  if (categoria === "ambiente") partes.push(...porUrgencia(itens));
+  else for (const i of feed) {
     const d = diaDe(i), k = chaveDia(d);
     if (!emLote(i) && soltos >= limite) { faltam = true; break; }
     if (!dias.has(k)) dias.set(k, { data: d, itens: [], lotes: {} });
@@ -473,6 +559,7 @@ function desenhar() {
     : termo ? "Nada encontrado para essa busca. Tente outro termo ou volte para Tudo."
     : categoria === "salvos" ? "Toque no marcador de uma notícia para guardá-la aqui. Ela continua salva mesmo depois de sair do painel."
     : filtrando() ? "Nenhuma notícia com esses filtros. Aumente o período ou toque em Limpar filtros."
+    : categoria === "ambiente" ? (escolhidas().length ? "Nenhuma publicação recente cita as tecnologias marcadas. Isso vale só para as fontes do site." : "Marque uma tecnologia acima para ver aqui o que atinge o seu ambiente.")
     : categoria === "meus" ? (termos.length ? "Nenhuma notícia recente cita os seus termos." : "Adicione um termo para ver aqui só o que interessa a você.")
     : "Nenhuma notícia desse tipo nos últimos dias."));
   if (faltam) {
@@ -513,10 +600,10 @@ async function carregar(direto) {
     novas = dados ? novo.itens.filter(i => !antes.has(i.id)).length : 0;
     novo.itens = juntar(novo.itens);
     dados = novo;
-    marcar();
+    marcar(); marcarAmbiente();
     if (dados.atualizado) guardar.gravar("ultima-visita", dados.atualizado);
     desenharEstado(); desenhar();
-    fetch("cves.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : {}).then(c => { cves = c; }).catch(() => { /* o resumo sai sem as notas */ });
+    fetch("cves.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : {}).then(c => { cves = c; marcarAmbiente(); desenhar(); }).catch(() => { /* o resumo sai sem as notas */ });
     return "nova";
   } catch {
     if (!dados) $("estado").textContent = "Não foi possível carregar as notícias. Verifique a conexão e recarregue a página.";
@@ -548,6 +635,7 @@ $("termos-form").addEventListener("submit", e => {
   $("termo").value = "";
   juntarTermos(novos);
 });
+$("afeta-todas").onclick = () => { escolher("ambiente"); $(escolhidas().length ? "lista" : "ambiente-resumo").focus({ preventScroll: true }); scrollTo(0, 0); };
 $("alerta-todas").onclick = () => { escolher("exploradas"); $("lista").focus({ preventScroll: true }); scrollTo(0, 0); };
 $("filtros").addEventListener("change", () => {
   filtro.dias = Number($("periodo").value); filtro.fonte = $("fonte").value; filtro.semLidas = $("sem-lidas").checked;
@@ -560,6 +648,7 @@ $("filtros").addEventListener("reset", () => {
 });
 $("busca").addEventListener("input", () => { limite = POR_PAGINA; desenhar(); });
 addEventListener("hashchange", () => { doEndereco(); limite = POR_PAGINA; desenhar(); });
+fetch("tecnologias.json").then(r => r.ok ? r.json() : []).then(g => { catalogo = prepararCatalogo(g); iniciarAmbiente(); marcarAmbiente(); desenhar(); }).catch(() => { /* o painel funciona sem o Meu ambiente */ });
 fetch("deteccoes.json").then(r => r.ok ? r.json() : []).then(t => { tecnicas = t; desenhar(); }).catch(() => { /* a lista funciona sem os atalhos */ });
 carregar();
 setInterval(() => carregar(), 5 * 60 * 1000);
