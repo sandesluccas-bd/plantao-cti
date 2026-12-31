@@ -1,0 +1,10 @@
+name: Teste de fontes
+on: {push: {branches: [teste-fontes]}}
+permissions: {contents: read}
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 testar.py
