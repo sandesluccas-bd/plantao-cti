@@ -3,75 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="no-referrer">
-<meta name="description" content="O que é inteligência de ameaças e como usar no dia a dia de um SOC.">
-<title>O que é CTI | Plantão CTI</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b5c60'/%3E%3Cpath d='M7 23v-6M13 23V9M19 23v-9M25 23v-4' stroke='white' stroke-width='3.4'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#0b5c60">
-<script src="tema.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>Página mudou de endereço | Plantão CTI</title>
+<script src="mudou.js"></script>
 <link rel="stylesheet" href="estilo.css">
 </head>
-<body>
-<header>
-  <nav class="menu" aria-label="Páginas">
-    <a href="./">Notícias</a>
-    <a href="semana.html">Semana</a>
-    <a href="cve.html">CVEs</a>
-    <a href="soc.html">SOC</a>
-    <a href="cti.html" aria-current="page">CTI</a>
-    <a href="glossario.html">Glossário</a>
-    <a href="ferramentas.html">Ferramentas</a>
-    <a href="sugestoes.html">Sugestões</a>
-  </nav>
-  <div class="topo simples">
-    <h1>O que é CTI</h1>
-    <p>Inteligência de ameaças é transformar informação sobre ataques em decisão: o que bloquear, o que procurar e o que corrigir primeiro.</p>
-  </div>
-</header>
-<main class="pagina">
-<div class="texto">
-<h2>Notícia ainda não é inteligência</h2>
-<p>CTI vem de Cyber Threat Intelligence. Saber que uma falha está sendo explorada é informação. Vira inteligência quando você responde: isso afeta a minha empresa, e o que eu faço agora?</p>
-<p>Este site entrega a primeira parte. A segunda depende de quem conhece o ambiente.</p>
-
-<h2>Os quatro níveis</h2>
-<dl class="quadro">
-<div><dt>Estratégico</dt><dd>Para a diretoria. Tendências e riscos ao negócio, como o crescimento de golpes contra bancos.</dd></div>
-<div><dt>Operacional</dt><dd>Para a coordenação da segurança. Quais campanhas estão ativas, quem são os alvos e quando agem.</dd></div>
-<div><dt>Tático</dt><dd>Para quem cria detecções. Como o atacante trabalha: as táticas, técnicas e procedimentos (TTPs).</dd></div>
-<div><dt>Técnico</dt><dd>Para o analista e as ferramentas. IPs, domínios e hashes, que servem por pouco tempo.</dd></div>
-</dl>
-
-<h2>O que dói mais no atacante</h2>
-<p>A Pirâmide da Dor, criada por David Bianco, mostra o esforço do atacante para trocar cada coisa que você detecta. Quanto mais alto, mais tempo a sua detecção dura.</p>
-<ol class="piramide"><li><b>Táticas e técnicas</b>muito difícil de trocar</li><li><b>Ferramentas</b>difícil</li><li><b>Artefatos de rede e de máquina</b>incômodo</li><li><b>Domínios</b>simples</li><li><b>Endereços IP</b>fácil</li><li><b>Hashes</b>trivial</li></ol>
-<p>Bloquear um hash ajuda hoje, mas o atacante recompila o arquivo e segue. Detectar a técnica obriga ele a mudar o jeito de trabalhar.</p>
-
-<h2>Uma rotina de 15 minutos com este site</h2>
-<ol class="passos">
-<li>Leia "O que importa hoje", na página de notícias.</li>
-<li>Para cada caso, pergunte se a empresa usa aquele produto. Se não usa, siga em frente.</li>
-<li>Se usa, veja a versão afetada, se existe correção e se há exploração confirmada.</li>
-<li>Abra o relatório original e procure os indicadores e as técnicas.</li>
-<li>Extraia os indicadores em <a href="ferramentas.html">Ferramentas</a> e procure no SIEM, inclusive no passado.</li>
-<li>Registre o que encontrou, mesmo que seja nada, e avise quem precisa corrigir.</li>
-</ol>
-
-<h2>Com quem você pode compartilhar</h2>
-<p>O TLP (Traffic Light Protocol) é um selo que diz até onde uma informação pode circular.</p>
-<dl class="quadro">
-<div><dt>TLP:RED</dt><dd>Só para as pessoas que receberam diretamente.</dd></div>
-<div><dt>TLP:AMBER+STRICT</dt><dd>Só dentro da sua organização, para quem precisa saber.</dd></div>
-<div><dt>TLP:AMBER</dt><dd>Sua organização e os clientes dela, para quem precisa saber.</dd></div>
-<div><dt>TLP:GREEN</dt><dd>Dentro da comunidade de segurança, mas não em canais públicos.</dd></div>
-<div><dt>TLP:CLEAR</dt><dd>Pode ser divulgada sem restrição.</dd></div>
-</dl>
-<p>Não conhece alguma palavra? Procure no <a href="glossario.html">glossário</a>.</p>
-</div>
-</main>
-<footer><p>Plantão CTI, um projeto pessoal de estudo.</p></footer>
-
-<script src="menu.js"></script>
-</body>
+<body><main class="pagina"><h2>Esta página mudou de endereço</h2><p><a href="estudo/cti.html">Ir para a página nova</a></p></main></body>
 </html>

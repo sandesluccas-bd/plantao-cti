@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Fontes, frequência de coleta, critério dos destaques e limites do Plantão CTI.">
+<title>Sobre | Plantão CTI</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b5c60'/%3E%3Cpath d='M7 23v-6M13 23V9M19 23v-9M25 23v-4' stroke='white' stroke-width='3.4'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b5c60">
+<script src="tema.js"></script>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <nav class="menu" aria-label="Páginas">
+    <a href="./">Notícias</a>
+    <a href="semana.html">Semana</a>
+    <a href="cve.html">CVEs</a>
+    <a href="triagem.html">Triagem</a>
+    <a href="deteccao.html">Detecção</a>
+    <a href="ferramentas.html">Ferramentas</a>
+    <a href="sobre.html" aria-current="page">Sobre</a>
+    <a href="sugestoes.html">Sugestões</a>
+  </nav>
+  <div class="topo simples">
+    <h1>Sobre o Plantão CTI</h1>
+    <p>De onde vêm as informações, como os destaques são escolhidos e o que conferir antes de agir.</p>
+  </div>
+</header>
+<main class="pagina">
+<div class="texto">
+<h2>O que é</h2>
+<p>O Plantão CTI acompanha fontes públicas de segurança, em português e inglês, e organiza as publicações por tipo de ameaça. A ideia é responder rápido a três perguntas: o que aconteceu, o que já está sendo explorado e o que verificar primeiro.</p>
+<h2>De onde vêm as informações</h2>
+<p id="situacao" role="status"></p>
+<ul id="lista-fontes" class="fontes"></ul>
+<p>O título e o trecho são do site de origem, e o link leva à publicação original. Os dados de falhas vêm da CISA (exploração confirmada), da NVD (nota e descrição) e do FIRST (EPSS, a chance de exploração).</p>
+<h2>Com que frequência atualiza</h2>
+<p>A coleta roda sozinha a cada meia hora, aproximadamente. O horário da última fica no topo da página de notícias. Se uma fonte falha, as outras continuam e ela aparece como sem resposta.</p>
+<h2>Como os destaques são escolhidos</h2>
+<p>Cada caso das últimas 24 horas soma pontos. Entram os que têm dois ou mais, e a página mostra até cinco, com o motivo ao lado.</p>
+<dl class="quadro">
+<div><dt>Exploração em ataques reais</dt><dd>4 pontos. Vale o catálogo da CISA ou a própria notícia dizendo isso.</dd></div>
+<div><dt>Ransomware</dt><dd>2 pontos.</dd></div>
+<div><dt>Cada fonte a mais com o mesmo caso</dt><dd>2 pontos.</dd></div>
+<div><dt>Zero-day</dt><dd>1 ponto.</dd></div>
+<div><dt>CVSS a partir de 9</dt><dd>1 ponto.</dd></div>
+</dl>
+<h2>O que conferir antes de agir</h2>
+<ul class="pontos">
+<li>A classificação e o agrupamento são automáticos, por palavras. Podem errar.</li>
+<li>Leia a publicação original antes de bloquear, corrigir ou comunicar algo.</li>
+<li>Os prazos de correção são os que a CISA define para órgãos do governo dos Estados Unidos.</li>
+<li>Cada busca do Splunk mostra se é um exemplo ou se já foi validada em laboratório, com a data.</li>
+<li>Nos guias de triagem, o procedimento da sua empresa vem primeiro.</li>
+</ul>
+<h2>Privacidade</h2>
+<p>Não há cadastro, anúncio nem contador de visitas próprio. Seus termos, itens salvos e lidos ficam só no seu navegador. O site é hospedado no GitHub, que segue a política de privacidade dele.</p>
+<h2>Quem mantém</h2>
+<p>É um projeto independente do Sandes. Não representa nenhuma empresa. Achou um erro ou conhece uma boa fonte? Conte em <a href="sugestoes.html">Sugestões</a>. O código está no <a href="https://github.com/sandesluccas-bd/plantao-cti" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
+<p>This product uses the NVD API but is not endorsed or certified by the NVD.</p>
+</div>
+</main>
+<footer><p>Projeto independente, sem vínculo com as empresas, os órgãos e os fabricantes citados. <a href="sobre.html">Como o site funciona</a>. Para estudar e treinar, visite o <a href="estudo/">Plantão Lab</a>.</p></footer>
+<script src="comum.js"></script>
+<script src="sobre.js"></script>
+<script src="menu.js"></script>
+</body>
+</html>

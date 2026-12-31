@@ -60,16 +60,28 @@ Com `"categoria": "malware"`, tudo daquela fonte vai para uma categoria fixa.
 | Notícias | O painel, com busca, categorias e destaques |
 | Semana | Principais casos, falhas novas em exploração, assuntos e técnicas dos últimos 7 dias, com texto pronto para copiar. A comparação recomeça quando a lista de fontes muda |
 | CVEs | Prioridade, nota, exploração, EPSS e notícias de cada falha citada recentemente |
-| Sugestões | Monta a mensagem e abre o WhatsApp. O site não recebe nem guarda nada |
-| SOC, Triagem | Cinco tipos de alerta com passos, sinais, quando escalar, busca SPL e anotação para copiar |
-| SOC, Treino | 12 alertas fictícios para investigar e decidir. O placar fica só no navegador |
-| SOC, Splunk | Trilha com nove passos, da contagem ao RBA. Quase todos usam `makeresults`, sem precisar de dados indexados |
-| SOC, Detecção | 16 técnicas do MITRE ATT&CK em português, com sinais, logs e uma busca SPL de exemplo. O conteúdo fica em `site/deteccoes.json` |
-| CTI | O que é inteligência de ameaças e uma rotina para usar o site |
-| Glossário | Siglas e termos, com busca. Os textos ficam em `site/glossario.json` |
+| Triagem | Cinco tipos de alerta com verificações, sinais, quando escalar, busca SPL e anotação para copiar. Conteúdo em `site/triagem.json` |
+| Detecção | 16 técnicas do MITRE ATT&CK em português, com sinais, logs e uma busca SPL. Conteúdo em `site/deteccoes.json` |
 | Ferramentas | Extrai IPs, domínios, links, e-mails, hashes e CVEs de um texto e monta uma busca para o Splunk. Tudo roda no navegador |
+| Sobre | Fontes, frequência, critério dos destaques, limites e privacidade |
+| Sugestões | Monta a mensagem e abre o WhatsApp. O site não recebe nem guarda nada |
 
-Triagem, Treino e Splunk ficam em `site/soc.json`. Todo o conteúdo é fictício ou genérico: nada de ambiente de trabalho entra aqui.
+### Plantão Lab
+
+A área de estudo fica em `site/estudo/`, com menu e cor próprios, separada da consulta do dia a dia.
+
+| Página | O que tem |
+|---|---|
+| Treino | 12 alertas fictícios para investigar e decidir |
+| Splunk | Trilha com nove passos, da contagem ao RBA. A maioria usa `makeresults`, sem precisar de dados indexados |
+| O que é CTI | Níveis de inteligência, Pirâmide da Dor, TLP e uma rotina |
+| Glossário | Siglas e termos, com busca. Textos em `site/estudo/glossario.json` |
+
+Os exercícios ficam em `site/estudo/treino.json`. O progresso fica só no navegador. Todo o conteúdo é fictício ou genérico: nada de ambiente de trabalho entra aqui.
+
+**Marcar uma busca como validada:** depois de testar no lab, acrescente `"validada": "AAAA-MM-DD"` ao item no JSON. A página troca "Exemplo" por "Validada em laboratório", com a data.
+
+Os endereços antigos (`soc.html`, `cti.html`, `glossario.html`) levam para os novos.
 
 ## Recursos do painel
 

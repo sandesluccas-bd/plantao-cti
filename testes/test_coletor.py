@@ -122,11 +122,12 @@ class Coletor(unittest.TestCase):
 
     def test_conteudo_do_soc(self):
         site = Path(c.__file__).parent / "site"
-        soc, tecnicas = json.loads((site / "soc.json").read_text("utf-8")), json.loads((site / "deteccoes.json").read_text("utf-8"))
-        guias, ids = {g["id"] for g in soc["guias"]}, {t["id"] for t in tecnicas}
-        for g in soc["guias"]:
+        ler = lambda nome: json.loads((site / nome).read_text("utf-8"))
+        triagem, treino = ler("triagem.json"), ler("estudo/treino.json")
+        guias, ids = {g["id"] for g in triagem}, {t["id"] for t in ler("deteccoes.json")}
+        for g in triagem:
             self.assertLessEqual(set(g["tecnicas"]), ids)
-        for caso in soc["casos"]:
+        for caso in treino["casos"]:
             self.assertIn(caso["guia"], guias)
             self.assertIn(caso["resposta"], ("ataque", "esperado", "falta"))
             self.assertEqual(sum(bool(e.get("chave")) for e in caso["evidencias"]), 1, caso["id"])

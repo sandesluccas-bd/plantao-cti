@@ -330,11 +330,6 @@ header{position:relative}
 .lista-cves .tambem a{font-size:inherit;font-weight:400}
 
 /* SOC: partes, guia, treino e trilha */
-.submenu{max-width:1440px;margin:0 auto;padding:0 20px;display:flex;gap:4px}
-.submenu a{display:flex;align-items:center;min-height:48px;padding:0 12px;color:#fff;text-decoration:none;font-weight:600;border-bottom:4px solid transparent}
-.submenu a:hover{border-color:#8cc9c5}
-.submenu a[aria-current]{border-color:#fff}
-@media(max-width:760px){.submenu{padding:0 6px;gap:0;justify-content:space-between}.submenu a{padding:0 10px}}
 .conferir{list-style:none;margin:0;padding:0;background:var(--folha);border-radius:12px}
 .conferir li+li{border-top:1px solid var(--linha)}
 .conferir label{display:flex;gap:12px;padding:12px 20px;cursor:pointer}
@@ -361,3 +356,22 @@ header{position:relative}
 .acoes button[aria-pressed=true]{background:var(--tinta);color:var(--fundo);border-color:var(--tinta)}
 .veredito.certo{border-color:var(--atualizacoes)}.veredito.certo b{color:var(--atualizacoes)}
 @media(max-width:760px){.alerta div{grid-template-columns:104px minmax(0,1fr)}}
+
+/* Plantão Lab: mesma casa, outra cor */
+:root.lab{--topo:#45418f;--no-topo:#dedcf6;--fundo:#efeff7;--tinta:#1e1c3a;--suave:#5b5878;--linha:#d8d7e8;--link:#45418f}
+@media(prefers-color-scheme:dark){:root.lab:not([data-tema=claro]){--topo:#45418f;--fundo:#1b1a30;--folha:#272542;--tinta:#f3f2fc;--suave:#b8b5d6;--linha:#403d66;--link:#bdb8ff}}
+:root.lab[data-tema=escuro]{--topo:#45418f;--fundo:#1b1a30;--folha:#272542;--tinta:#f3f2fc;--suave:#b8b5d6;--linha:#403d66;--link:#bdb8ff}
+footer a{color:var(--link);text-underline-offset:3px}
+.sessao{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.sessao section{display:flex;flex-direction:column;align-items:flex-start;background:var(--folha);border-radius:12px;padding:20px}
+#conteudo .sessao h2{margin:0 0 6px}
+.sessao .placar{margin-top:auto;padding-top:16px}
+.sessao .placar,.sessao p{max-width:60ch}
+#conteudo .sessao .placar{font-size:1rem}
+.sessao progress{width:100%;height:10px;margin-top:8px;accent-color:var(--link)}
+.sessao .acoes a{font-weight:600}
+.fontes{columns:2;margin:12px 0;padding-left:20px}
+.estado-busca{margin-top:12px;color:var(--suave)}
+.estado-busca b{color:var(--phishing)}
+.estado-busca.validada b{color:var(--atualizacoes)}
+@media(max-width:760px){.sessao{grid-template-columns:1fr}}

@@ -1,6 +1,4 @@
 "use strict";
-const $ = id => document.getElementById(id);
-const el = (tag, classe, texto) => { const n = document.createElement(tag); if (classe) n.className = classe; if (texto != null) n.textContent = texto; return n; };
 const externo = (url, texto) => { const a = el("a", "", texto); if (/^https?:\/\//.test(url)) a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; };
 const dataBr = d => d.slice(0, 10).split("-").reverse().join("/");
 let tecnicas = [], itens = [];
@@ -13,18 +11,14 @@ function lista(titulo, textos) {
   return d;
 }
 function ficha(t) {
-  const pre = el("pre", "", t.spl), b = el("button", "mais", "Copiar busca"), acoes = el("p", "acoes"), voltar = el("a", "mais", "Ver todas");
-  pre.tabIndex = 0; b.type = "button"; voltar.href = "deteccao.html";
-  b.onclick = async () => {
-    try { await navigator.clipboard.writeText(t.spl); b.textContent = "Copiada"; } catch { b.textContent = "Não foi possível copiar"; }
-    setTimeout(() => { b.textContent = "Copiar busca"; }, 1800);
-  };
+  const acoes = el("p", "acoes"), voltar = el("a", "mais", "Ver todas");
+  voltar.href = "deteccao.html";
   const mitre = externo("https://attack.mitre.org/techniques/" + t.id.replace(".", "/") + "/", "Ver no MITRE");
   mitre.className = "mais";
-  acoes.append(b, mitre, voltar);
+  acoes.append(copiar(t.spl, "Copiar busca"), mitre, voltar);
   const partes = [el("h2", "numero", t.nome), el("p", "nome-falha", `${t.id}, ${t.mitre}`), el("p", "", t.oque),
-    lista("O que observar", t.sinais), lista("Onde aparece", t.logs), el("h2", "", "Busca para começar"), el("p", "", t.explica), pre,
-    el("p", "nota-lateral", "Exemplo ainda não validado em laboratório. Troque o index e confira se os nomes dos campos são os do seu ambiente."),
+    lista("O que observar", t.sinais), lista("Onde aparece", t.logs), el("h2", "", "Busca para começar"), el("p", "", t.explica), codigo(t.spl),
+    estadoBusca(t.validada),
     el("h2", "", "Falso positivo comum"), el("p", "", t.ajuste)];
   const n = noticias(t);
   if (n.length) {
@@ -58,7 +52,6 @@ function desenhar(mover) {
   if (mover) { scrollTo(0, 0); $("conteudo").focus({ preventScroll: true }); }
 }
 addEventListener("hashchange", () => desenhar(true));
-const pegar = u => fetch(u, { cache: "no-cache" }).then(r => { if (!r.ok) throw r; return r.json(); });
 Promise.all([pegar("deteccoes.json"), pegar("dados.json").catch(() => ({ itens: [] }))])
   .then(([t, d]) => { tecnicas = t; itens = d.itens; desenhar(); })
   .catch(() => $("conteudo").replaceChildren(el("p", "", "Não foi possível carregar as técnicas. Recarregue a página.")));

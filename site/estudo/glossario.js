@@ -17,7 +17,7 @@ function desenhar() {
     partes.push({ peso: termo && achados.some(t => simples(t.nome).includes(termo)) ? 0 : 1, nos: [el("h2", tema), ...achados.map(t => {
       const a = el("article");
       a.append(el("h3", t.nome), el("p", t.texto));
-      if (t.categoria) { const l = el("a", "Ver notícias"); l.href = "./#" + t.categoria; l.setAttribute("aria-label", `Ver notícias sobre ${t.nome}`); a.append(l); }
+      if (t.categoria) { const l = el("a", "Ver notícias"); l.href = "../#" + t.categoria; l.setAttribute("aria-label", `Ver notícias sobre ${t.nome}`); a.append(l); }
       return a;
     })] });
   }
