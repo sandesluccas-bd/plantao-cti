@@ -1,0 +1,744 @@
+{
+ "guias": [
+  {
+   "id": "falhas-de-login",
+   "nome": "Muitas falhas de login",
+   "quando": "Várias senhas erradas em pouco tempo, em uma conta ou em várias.",
+   "passos": [
+    "Contar quantas contas e quantos IPs aparecem",
+    "Verificar se houve login com sucesso depois das falhas",
+    "Ver se o IP é interno, de um servidor conhecido ou da internet",
+    "Conferir se é conta de pessoa ou de serviço",
+    "Checar se a senha mudou há pouco tempo"
+   ],
+   "ataque": [
+    "Um mesmo IP tentando muitas contas, com poucas tentativas em cada",
+    "Sucesso logo depois das falhas",
+    "Tentativas em contas que não existem ou de quem já saiu"
+   ],
+   "normal": [
+    "Conta de serviço com senha antiga gravada em algum lugar",
+    "Celular com a senha de e-mail desatualizada",
+    "Pessoa que voltou de férias e esqueceu a senha"
+   ],
+   "escalar": "Houve sucesso depois das falhas e ninguém confirma que foi o dono da conta, ou o alvo é uma conta de administrador.",
+   "spl": "index=SEU_INDEX tag=authentication user=\"USUARIO\" earliest=-24h\n| stats count(eval(action=\"failure\")) as falhas\n    count(eval(action=\"success\")) as sucessos\n    earliest(_time) as inicio latest(_time) as fim\n    values(app) as sistemas by src\n| convert ctime(inicio) ctime(fim)",
+   "explica": "Mostra, por origem, quantas falhas e quantos sucessos a conta teve no dia.",
+   "tecnicas": [
+    "T1110.003",
+    "T1078"
+   ]
+  },
+  {
+   "id": "login-incomum",
+   "nome": "Login de lugar incomum",
+   "quando": "Acesso de um país, cidade ou aparelho que a pessoa não costuma usar.",
+   "passos": [
+    "Comparar com os lugares e aparelhos dos últimos 30 dias",
+    "Ver a quem pertence o IP: operadora, VPN ou hospedagem",
+    "Conferir como a segunda etapa de login foi aprovada",
+    "Olhar o que a conta fez depois de entrar",
+    "Confirmar com a pessoa por outro canal, sem usar o e-mail da conta suspeita"
+   ],
+   "ataque": [
+    "Aparelho nunca visto",
+    "Vários pedidos de aprovação negados e um aceito",
+    "Regra nova na caixa de e-mail ou aplicativo autorizado logo depois"
+   ],
+   "normal": [
+    "Viagem",
+    "Saída da VPN em outro país",
+    "Operadora móvel que mostra a cidade errada"
+   ],
+   "escalar": "O aparelho é desconhecido e houve mudança na conta depois do login, ou a pessoa diz que não foi ela.",
+   "spl": "index=SEU_INDEX tag=authentication action=success user=\"USUARIO\" earliest=-30d\n| iplocation src\n| stats count as acessos earliest(_time) as primeiro latest(_time) as ultimo\n    by Country City src\n| sort - ultimo\n| convert ctime(primeiro) ctime(ultimo)",
+   "explica": "Lista de onde a conta entrou nos últimos 30 dias. Um lugar com um único acesso recente chama atenção.",
+   "tecnicas": [
+    "T1078",
+    "T1539",
+    "T1528"
+   ]
+  },
+  {
+   "id": "powershell",
+   "nome": "PowerShell suspeito",
+   "quando": "Comando escondido, codificado ou que baixa algo da internet.",
+   "passos": [
+    "Descobrir qual programa abriu o PowerShell",
+    "Ler o comando, decodificando se estiver em Base64",
+    "Ver com qual usuário rodou",
+    "Verificar se houve conexão de rede ou arquivo novo em seguida",
+    "Procurar o mesmo comando em outras máquinas"
+   ],
+   "ataque": [
+    "Aberto por Word, Excel, navegador ou leitor de PDF",
+    "Baixa um arquivo e executa na sequência",
+    "Aparece em uma única máquina, em horário estranho"
+   ],
+   "normal": [
+    "Ferramenta de gestão de máquinas rodando inventário",
+    "Script de instalação da equipe de TI",
+    "Desenvolvedor testando algo"
+   ],
+   "escalar": "O programa que abriu não tem motivo para usar PowerShell, ou o comando baixou e executou um arquivo.",
+   "spl": "index=SEU_INDEX source=\"*Sysmon/Operational\" EventCode=1 host=\"MAQUINA\" earliest=-24h\n  (Image IN (\"*\\\\powershell.exe\",\"*\\\\pwsh.exe\") OR ParentImage IN (\"*\\\\powershell.exe\",\"*\\\\pwsh.exe\"))\n| sort 0 _time\n| table _time User ParentImage Image CommandLine",
+   "explica": "Mostra em ordem quem abriu o PowerShell e o que o PowerShell abriu depois.",
+   "tecnicas": [
+    "T1059.001",
+    "T1204.004"
+   ]
+  },
+  {
+   "id": "phishing",
+   "nome": "E-mail suspeito reportado",
+   "quando": "Alguém encaminhou uma mensagem estranha ou o filtro marcou uma.",
+   "passos": [
+    "Olhar o domínio real do remetente, não só o nome exibido",
+    "Conferir SPF, DKIM e DMARC no cabeçalho",
+    "Analisar links e anexos num ambiente isolado",
+    "Descobrir quem mais recebeu",
+    "Verificar se alguém clicou, abriu ou digitou a senha"
+   ],
+   "ataque": [
+    "Domínio criado há poucos dias",
+    "Link que leva a uma tela de login falsa",
+    "Urgência, ameaça ou pedido de pagamento"
+   ],
+   "normal": [
+    "Propaganda que a pessoa não lembra de ter assinado",
+    "Fornecedor contratado que usa plataforma de envio",
+    "Campanha interna de conscientização"
+   ],
+   "escalar": "Alguém clicou e digitou a senha, abriu o anexo, ou a mensagem chegou a muita gente.",
+   "spl": "index=SEU_INDEX tag=email src_user=\"REMETENTE\" earliest=-7d\n| stats count as mensagens values(subject) as assuntos values(action) as acao by recipient\n| sort - mensagens",
+   "explica": "Mostra todo mundo que recebeu mensagem daquele remetente e o que o filtro fez.",
+   "tecnicas": [
+    "T1566",
+    "T1539"
+   ]
+  },
+  {
+   "id": "protecao-desligada",
+   "nome": "Proteção desligada ou log apagado",
+   "quando": "O antivírus parou ou alguém limpou o registro de eventos.",
+   "passos": [
+    "Identificar qual conta fez a mudança e de qual máquina",
+    "Procurar uma mudança aprovada para aquele horário",
+    "Conferir se aquela máquina está mesmo na lista da mudança",
+    "Olhar o que aconteceu nos 30 minutos antes",
+    "Confirmar com o responsável pela máquina"
+   ],
+   "ataque": [
+    "Conta de administrador usada fora do horário",
+    "Criação de conta ou acesso remoto pouco antes",
+    "Várias máquinas perdendo a proteção em sequência"
+   ],
+   "normal": [
+    "Troca de antivírus planejada",
+    "Manutenção com mudança aprovada",
+    "Reinstalação da máquina"
+   ],
+   "escalar": "Não existe mudança aprovada, ou houve qualquer sinal de invasão antes. Quem apaga log costuma estar escondendo algo.",
+   "spl": "index=SEU_INDEX host=\"MAQUINA\" earliest=-24h\n  ((source=\"*Security\" EventCode=1102) OR (source=\"*Windows Defender/Operational\" EventCode IN (5001,5010,5012)))\n| sort 0 _time\n| table _time host source EventCode Message",
+   "explica": "Junta o evento de log apagado (1102) com os de proteção desligada do Defender.",
+   "tecnicas": [
+    "T1685",
+    "T1490"
+   ]
+  }
+ ],
+ "casos": [
+  {
+   "id": "c01",
+   "guia": "falhas-de-login",
+   "titulo": "Falhas de login em 48 contas",
+   "campos": [
+    [
+     "Hora",
+     "08:12"
+    ],
+    [
+     "Origem",
+     "203.0.113.45"
+    ],
+    [
+     "Sistema",
+     "Portal de acesso remoto"
+    ],
+    [
+     "Falhas",
+     "96, duas por conta"
+    ]
+   ],
+   "evidencias": [
+    {
+     "pergunta": "De quem é o IP?",
+     "achado": "Empresa de hospedagem no exterior. Nunca apareceu antes no ambiente."
+    },
+    {
+     "pergunta": "Algum login deu certo?",
+     "achado": "Sim. A conta marina.lopes entrou às 08:19, vinda do mesmo IP.",
+     "chave": true
+    },
+    {
+     "pergunta": "O que a conta fez depois?",
+     "achado": "Abriu a lista de contatos e baixou 14 arquivos."
+    }
+   ],
+   "resposta": "ataque",
+   "porque": "Poucas tentativas em muitas contas é o desenho de quem testa a mesma senha em todo mundo. O sucesso vindo do mesmo IP muda tudo: a conta foi tomada.",
+   "acao": "Escalar, encerrar as sessões e trocar a senha da conta, bloquear o IP e conferir as outras 47 contas."
+  },
+  {
+   "id": "c02",
+   "guia": "powershell",
+   "titulo": "PowerShell com comando codificado",
+   "campos": [
+    [
+     "Hora",
+     "10:00"
+    ],
+    [
+     "Máquina",
+     "NOTE-0231"
+    ],
+    [
+     "Usuário",
+     "SISTEMA"
+    ],
+    [
+     "Comando",
+     "powershell.exe -EncodedCommand SQBuAHY..."
+    ]
+   ],
+   "evidencias": [
+    {
+     "pergunta": "Quem abriu o PowerShell?",
+     "achado": "O agente de gestão de máquinas, assinado e instalado em todo o parque.",
+     "chave": true
+    },
+    {
+     "pergunta": "O que o comando faz?",
+     "achado": "Decodificado, lista programas instalados e versão do sistema. Não baixa nada."
+    },
+    {
+     "pergunta": "Aparece em outras máquinas?",
+     "achado": "Sim, em 340, todo dia às 10:00, há meses."
+    }
+   ],
+   "resposta": "esperado",
+   "porque": "Comando codificado assusta, mas não prova ataque. O programa de origem, o conteúdo e a repetição mostram um inventário de rotina.",
+   "acao": "Encerrar e sugerir uma exceção pelo caminho do agente junto com o comando. Nunca libere o PowerShell inteiro."
+  },
+  {
+   "id": "c03",
+   "guia": "login-incomum",
+   "titulo": "Dois países em 20 minutos",
+   "campos": [
+    [
+     "Hora",
+     "14:32"
+    ],
+    [
+     "Usuário",
+     "rafael.nunes"
+    ],
+    [
+     "Origem",
+     "198.51.100.23, Romênia"
+    ],
+    [
+     "Login anterior",
+     "14:12, São Paulo"
+    ]
+   ],
+   "evidencias": [
+    {
+     "pergunta": "O aparelho é conhecido?",
+     "achado": "Não. Navegador e sistema nunca vistos para esta conta."
+    },
+    {
+     "pergunta": "Como a segunda etapa foi aprovada?",
+     "achado": "Seis pedidos negados e o sétimo aceito, em quatro minutos.",
+     "chave": true
+    },
+    {
+     "pergunta": "Mudou algo na conta?",
+     "achado": "Foi criada uma regra que move mensagens com a palavra 'fatura' para uma pasta escondida."
+    }
+   ],
+   "resposta": "ataque",
+   "porque": "O atacante já tinha a senha e insistiu nos pedidos até a pessoa aceitar. A regra escondida é preparação comum para fraude por e-mail.",
+   "acao": "Escalar, encerrar as sessões, trocar a senha, revisar a segunda etapa e apagar a regra depois de guardar a evidência."
+  },
+  {
+   "id": "c04",
+   "guia": "protecao-desligada",
+   "titulo": "Antivírus desligado em uma máquina",
+   "campos": [
+    [
+     "Hora",
+     "21:40"
+    ],
+    [
+     "Máquina",
+     "FIN-017"
+    ],
+    [
+     "Usuário",
+     "adm.suporte"
+    ],
+    [
+     "Evento",
+     "Defender 5001"
+    ]
+   ],
+   "evidencias": [
+    {
+     "pergunta": "Existe mudança aprovada?",
+     "achado": "Sim, troca de antivírus hoje das 20h às 23h, em 40 máquinas."
+    },
+    {
+     "pergunta": "A máquina está na lista da mudança?",
+     "achado": "Não. FIN-017 não aparece entre as 40.",
+     "chave": true
+    },
+    {
+     "pergunta": "O que diz o responsável?",
+     "achado": "Ainda não respondeu."
+    },
+    {
+     "pergunta": "Houve algo estranho antes?",
+     "achado": "Nenhum alerta. Um acesso remoto da estação do suporte às 21:35."
+    }
+   ],
+   "resposta": "falta",
+   "porque": "A mudança explica quase tudo, menos o que importa: esta máquina não estava na lista. Pode ser engano do suporte ou alguém aproveitando a janela.",
+   "acao": "Confirmar com o suporte por outro canal e religar a proteção. Se ninguém assumir em pouco tempo, escalar."
+  },
+  {
+   "id": "c05",
+   "guia": "phishing",
+   "titulo": "E-mail reportado: 'Seu curso começa amanhã'",
+   "campos": [
+    [
+     "Hora",
+     "09:05"
+    ],
+    [
+     "Remetente",
+     "turmas@envio.escola.example"
+    ],
+    [
+     "Destinatários",
+     "12"
+    ],
+    [
+     "Anexo",
+     "Nenhum"
+    ]
+   ],
+   "evidencias": [
+    {
+     "pergunta": "SPF, DKIM e DMARC passaram?",
+     "achado": "Os três passaram, alinhados com o domínio da escola."
+    },
+    {
+     "pergunta": "A empresa conhece o remetente?",
+     "achado": "Sim. O RH contratou a escola e a turma tem exatamente essas 12 pessoas.",
+     "chave": true
+    },
+    {
+     "pergunta": "Para onde vai o link?",
+     "achado": "Para o site oficial da escola, sem pedir a senha da empresa."
+    }
+   ],
+   "resposta": "esperado",
+   "porque": "A autenticação sozinha não basta, porque golpista também configura SPF. O que fecha o caso é o contrato e a lista bater com a turma.",
+   "acao": "Encerrar e agradecer quem reportou. Reportar na dúvida é o comportamento que queremos."
+  },
+  {
+   "id": "c06",
+   "guia": "protecao-desligada",
+   "titulo": "Registro de segurança apagado",
+   "campos": [
+    [
+     "Hora",
+     "03:17"
+    ],
+    [
+     "Máquina",
+     "SRV-ARQ-02"
+    ],
+    [
+     "Usuário",
+     "adm.backup"
+    ],
+    [
+     "Evento",
+     "1102"
+    ]
+   ],
+   "evidencias": [
+    {
+     "pergunta": "Existe mudança aprovada?",
+     "achado": "Nenhuma para este servidor na semana."
+    },
+    {
+     "pergunta": "De onde a conta veio?",
+     "achado": "De uma estação da recepção, por acesso remoto. A conta só costuma rodar no servidor de backup.",
+     "chave": true
+    },
+    {
+     "pergunta": "O que houve antes?",
+     "achado": "O envio para o Splunk guardou os eventos: às 03:09 foi criada a conta 'suporte2' e ela virou administradora."
+    }
+   ],
+   "resposta": "ataque",
+   "porque": "Conta de backup saindo da recepção, às 3h, criando um administrador e apagando o registro. Como o log já tinha ido para o Splunk, a história ficou guardada.",
+   "acao": "Escalar na hora, isolar o servidor e a estação, bloquear as duas contas e procurar as mesmas contas em outras máquinas."
+  },
+  {
+   "id": "c07",
+   "guia": "falhas-de-login",
+   "titulo": "Falhas repetidas a cada 5 minutos",
+   "campos": [
+    [
+     "Hora",
+     "Desde 18:00 de ontem"
+    ],
+    [
+     "Origem",
+     "10.20.4.18, interno"
+    ],
+    [
+     "Conta",
+     "svc_relatorio"
+    ],
+    [
+     "Falhas",
+     "168"
+    ]
+   ],
+   "evidencias": [
+    {
+     "pergunta": "O que é a origem?",
+     "achado": "Servidor de relatórios, conhecido e com dono definido."
+    },
+    {
+     "pergunta": "A senha mudou?",
+     "achado": "Sim, ontem às 17:55, pela rotina de troca.",
+     "chave": true
+    },
+    {
+     "pergunta": "Houve tentativa em outras contas?",
+     "achado": "Não. Só esta, sempre no mesmo intervalo."
+    }
+   ],
+   "resposta": "esperado",
+   "porque": "Intervalo exato e uma conta só é comportamento de máquina. A troca de senha cinco minutos antes do início explica a causa.",
+   "acao": "Encerrar e avisar o dono do servidor para atualizar a senha gravada. O relatório está parado, então alguém precisa saber."
+  },
+  {
+   "id": "c08",
+   "guia": "powershell",
+   "titulo": "Word abriu o PowerShell",
+   "campos": [
+    [
+     "Hora",
+     "11:26"
+    ],
+    [
+     "Máquina",
+     "NOTE-0488"
+    ],
+    [
+     "Usuário",
+     "carla.dias"
+    ],
+    [
+     "Processo pai",
+     "WINWORD.EXE"
+    ]
+   ],
+   "evidencias": [
+    {
+     "pergunta": "O que o comando faz?",
+     "achado": "Baixa um arquivo de um endereço na internet e executa em seguida.",
+     "chave": true
+    },
+    {
+     "pergunta": "De onde veio o documento?",
+     "achado": "Anexo de e-mail recebido às 11:20, 'Proposta revisada'."
+    },
+    {
+     "pergunta": "Houve conexão depois?",
+     "achado": "Sim, a cada 60 segundos para o mesmo IP externo."
+    }
+   ],
+   "resposta": "ataque",
+   "porque": "O Word não tem motivo para abrir PowerShell. A conexão em intervalo fixo indica que o programa já está falando com o atacante.",
+   "acao": "Isolar a máquina, escalar, guardar o arquivo e procurar quem mais recebeu o mesmo anexo."
+  },
+  {
+   "id": "c09",
+   "guia": "login-incomum",
+   "titulo": "Login em Lisboa",
+   "campos": [
+    [
+     "Hora",
+     "07:48"
+    ],
+    [
+     "Usuário",
+     "paulo.reis"
+    ],
+    [
+     "Origem",
+     "192.0.2.77, Portugal"
+    ],
+    [
+     "Sistema",
+     "E-mail"
+    ]
+   ],
+   "evidencias": [
+    {
+     "pergunta": "O aparelho é conhecido?",
+     "achado": "Sim. É o notebook da empresa, com a gestão em dia."
+    },
+    {
+     "pergunta": "A pessoa está viajando?",
+     "achado": "Sim. Viagem registrada até sexta, e ele confirmou por telefone.",
+     "chave": true
+    },
+    {
+     "pergunta": "Mudou algo na conta?",
+     "achado": "Nada. Só leitura de e-mail."
+    }
+   ],
+   "resposta": "esperado",
+   "porque": "O lugar é novo, mas o aparelho é o de sempre e a viagem foi confirmada por outro canal.",
+   "acao": "Encerrar com a confirmação anotada. Evite liberar o país inteiro: a exceção deve acabar junto com a viagem."
+  },
+  {
+   "id": "c10",
+   "guia": "login-incomum",
+   "titulo": "Acesso por um IP de hospedagem",
+   "campos": [
+    [
+     "Hora",
+     "22:15"
+    ],
+    [
+     "Usuário",
+     "bia.moura"
+    ],
+    [
+     "Origem",
+     "198.51.100.200, hospedagem"
+    ],
+    [
+     "Sistema",
+     "Painel de nuvem"
+    ]
+   ],
+   "evidencias": [
+    {
+     "pergunta": "O aparelho é conhecido?",
+     "achado": "O campo veio vazio. O sistema não registrou.",
+     "chave": true
+    },
+    {
+     "pergunta": "O que diz a pessoa?",
+     "achado": "'Acho que foi minha VPN pessoal, mas não lembro se entrei nesse horário.'"
+    },
+    {
+     "pergunta": "Mudou algo na conta?",
+     "achado": "Nenhuma mudança encontrada até agora."
+    }
+   ],
+   "resposta": "falta",
+   "porque": "'Acho que fui eu' não é confirmação. Sem o aparelho e sem certeza da pessoa, não dá para encerrar nem para afirmar que foi ataque.",
+   "acao": "Pedir o horário e o IP da VPN dela, comparar com o acesso e encerrar a sessão por precaução enquanto isso."
+  },
+  {
+   "id": "c11",
+   "guia": "phishing",
+   "titulo": "E-mail reportado: 'Sua senha vence hoje'",
+   "campos": [
+    [
+     "Hora",
+     "15:02"
+    ],
+    [
+     "Remetente",
+     "ti@suporte-acesso.example"
+    ],
+    [
+     "Destinatários",
+     "63"
+    ],
+    [
+     "Anexo",
+     "Nenhum"
+    ]
+   ],
+   "evidencias": [
+    {
+     "pergunta": "Que idade tem o domínio?",
+     "achado": "Dois dias."
+    },
+    {
+     "pergunta": "Para onde vai o link?",
+     "achado": "Para uma cópia da tela de login da empresa."
+    },
+    {
+     "pergunta": "Alguém clicou?",
+     "achado": "Quatro pessoas. Uma delas enviou a senha, segundo o proxy.",
+     "chave": true
+    }
+   ],
+   "resposta": "ataque",
+   "porque": "O e-mail é golpe, e uma senha foi entregue. Isso muda a prioridade: deixa de ser só bloquear mensagem e passa a ser proteger uma conta.",
+   "acao": "Escalar, trocar a senha e encerrar as sessões de quem enviou, remover a mensagem das 63 caixas e bloquear o domínio."
+  },
+  {
+   "id": "c12",
+   "guia": "powershell",
+   "titulo": "Script baixado por um desenvolvedor",
+   "campos": [
+    [
+     "Hora",
+     "16:44"
+    ],
+    [
+     "Máquina",
+     "DEV-032"
+    ],
+    [
+     "Usuário",
+     "igor.prado"
+    ],
+    [
+     "Processo pai",
+     "Terminal"
+    ]
+   ],
+   "evidencias": [
+    {
+     "pergunta": "O que o comando faz?",
+     "achado": "Baixa um script de instalação e roda direto, sem salvar em disco."
+    },
+    {
+     "pergunta": "O endereço é confiável?",
+     "achado": "É de um projeto público com nome muito parecido com o de uma ferramenta popular, mas com uma letra diferente.",
+     "chave": true
+    },
+    {
+     "pergunta": "O que diz a pessoa?",
+     "achado": "'Copiei de um tutorial.' O script já foi removido do endereço."
+    }
+   ],
+   "resposta": "falta",
+   "porque": "A pessoa agiu de boa-fé, mas o nome com letra trocada é truque conhecido. Como o script sumiu, ainda não dá para saber o que ele fez.",
+   "acao": "Isolar a máquina por precaução e levantar processos, arquivos e conexões após 16:44. Qualquer sinal ruim vira incidente."
+  }
+ ],
+ "aulas": [
+  {
+   "id": "contar",
+   "nome": "Contar do jeito certo",
+   "ideia": "O stats resume muitos eventos em poucas linhas. Com eval dentro do count, uma só busca conta falhas e sucessos lado a lado.",
+   "noSoc": "É a base de quase todo alerta de login.",
+   "spl": "| makeresults format=csv data=\"usuario,ip,action\nana,198.51.100.7,failure\nana,198.51.100.7,failure\nana,198.51.100.7,success\nbruno,203.0.113.9,success\ncarla,203.0.113.9,failure\"\n| stats count(eval(action=\"failure\")) as falhas\n    count(eval(action=\"success\")) as sucessos by usuario ip",
+   "desafio": "Mostre só quem falhou duas vezes ou mais e também conseguiu entrar.",
+   "resposta": "| where falhas>=2 AND sucessos>=1",
+   "porque": "O where vem depois do stats porque falhas e sucessos só passam a existir ali. Deve sobrar só a Ana."
+  },
+  {
+   "id": "ordem",
+   "nome": "Respeitar a ordem dos eventos",
+   "ideia": "O stats não sabe o que veio primeiro. O streamstats conta linha a linha, na ordem em que os eventos aparecem.",
+   "noSoc": "Diferencia 'errou e entrou' de 'entrou e errou depois'.",
+   "spl": "| makeresults format=csv data=\"ordem,usuario,action\n1,ana,failure\n2,bruno,success\n3,ana,failure\n4,bruno,failure\n5,ana,success\n6,bruno,failure\"\n| streamstats count(eval(action=\"failure\")) as falhas_antes by usuario",
+   "desafio": "Traga só o login com sucesso que veio depois de duas falhas.",
+   "resposta": "| where action=\"success\" AND falhas_antes>=2",
+   "porque": "O Bruno também tem duas falhas, mas depois do sucesso. Em logs reais, use '| sort 0 _time' antes, porque o Splunk devolve o mais novo primeiro."
+  },
+  {
+   "id": "normal",
+   "nome": "Descobrir o que é normal",
+   "ideia": "O eventstats calcula um valor do grupo e devolve em todas as linhas, sem apagar os detalhes. Assim cada evento é comparado com o costume.",
+   "noSoc": "Troca o limite fixo por um limite que se adapta a cada máquina.",
+   "spl": "| makeresults format=csv data=\"dia,maquina,megas\n1,NOTE-01,100\n2,NOTE-01,120\n3,NOTE-01,110\n4,NOTE-01,900\n1,SRV-01,5000\n2,SRV-01,5200\n3,SRV-01,5100\n4,SRV-01,5300\"\n| eventstats median(megas) as normal by maquina",
+   "desafio": "Mostre os dias em que a máquina enviou mais que três vezes o normal dela.",
+   "resposta": "| where megas > normal*3",
+   "porque": "Um limite fixo de 1000 marcaria o servidor todo dia e nunca o notebook. A mediana quase não se mexe com um único dia fora da curva."
+  },
+  {
+   "id": "extrair",
+   "nome": "Tirar um campo do texto",
+   "ideia": "O rex usa expressão regular para criar campos a partir do texto do evento.",
+   "noSoc": "Salva quando a fonte chega sem os campos separados.",
+   "spl": "| makeresults\n| eval _raw=\"login negado user=ana src=198.51.100.7 port=52344\"\n| rex \"user=(?<usuario>\\S+)\\s+src=(?<ip>\\d+\\.\\d+\\.\\d+\\.\\d+)\"\n| table usuario ip",
+   "desafio": "Crie também o campo porta.",
+   "resposta": "| makeresults\n| eval _raw=\"login negado user=ana src=198.51.100.7 port=52344\"\n| rex \"user=(?<usuario>\\S+)\\s+src=(?<ip>\\d+\\.\\d+\\.\\d+\\.\\d+)\\s+port=(?<porta>\\d+)\"\n| table usuario ip porta",
+   "porque": "Cada (?<nome>...) vira um campo. Se você usa a mesma extração em várias buscas, o lugar dela é no add-on, não na busca."
+  },
+  {
+   "id": "excecoes",
+   "nome": "Guardar exceções fora da busca",
+   "ideia": "Um lookup é uma tabela que a busca consulta. As exceções ficam nele, com motivo e prazo, e não escondidas em vários NOT.",
+   "noSoc": "Dá para revisar exceção sem mexer na regra.",
+   "aviso": "O primeiro comando grava um arquivo. Rode só no seu lab.",
+   "spl": "| makeresults format=csv data=\"ip,motivo,vence\n198.51.100.7,Teste de seguranca aprovado,2099-12-31\n203.0.113.9,Fornecedor antigo,2020-01-01\"\n| outputlookup estudo_excecoes.csv",
+   "desafio": "Monte uma lista com esses dois IPs e mais o 192.0.2.50. Retire só os que têm exceção ainda válida.",
+   "resposta": "| makeresults format=csv data=\"ip\n198.51.100.7\n203.0.113.9\n192.0.2.50\"\n| lookup estudo_excecoes.csv ip OUTPUT motivo vence\n| where isnull(vence) OR strptime(vence,\"%Y-%m-%d\") < now()",
+   "porque": "O fornecedor antigo volta a aparecer porque a exceção venceu. Exceção sem prazo vira ponto cego."
+  },
+  {
+   "id": "cim",
+   "nome": "Uma regra para várias fontes",
+   "ideia": "O CIM dá o mesmo nome aos campos de fontes diferentes. O tstats consulta esse modelo e fica muito rápido quando ele está acelerado.",
+   "noSoc": "Uma regra só cobre Windows, VPN e nuvem.",
+   "aviso": "Precisa do app Splunk Common Information Model e de logs de login normalizados.",
+   "spl": "| tstats summariesonly=false count from datamodel=Authentication\n    where Authentication.action=\"failure\" earliest=-24h\n    by Authentication.src Authentication.user\n| rename \"Authentication.*\" as \"*\"\n| sort - count",
+   "desafio": "Encontre origens que falharam em dez contas diferentes ou mais.",
+   "resposta": "| tstats summariesonly=false dc(Authentication.user) as contas count\n    from datamodel=Authentication\n    where Authentication.action=\"failure\" earliest=-24h by Authentication.src\n| rename \"Authentication.*\" as \"*\"\n| where contas>=10",
+   "porque": "Com summariesonly=false a busca também lê o que ainda não foi acelerado: é mais lenta, mas não deixa buraco. Sem aceleração, summariesonly=true volta vazio."
+  },
+  {
+   "id": "fonte-parada",
+   "nome": "Achar log que parou de chegar",
+   "ideia": "Regra sem log não dispara, e ninguém percebe. Dá para medir há quantas horas cada fonte não envia nada.",
+   "noSoc": "Silêncio pode ser defeito ou alguém desligando o registro.",
+   "aviso": "Usa os dados do seu ambiente. Só mostra os índices que o seu usuário pode ver.",
+   "spl": "| tstats latest(_time) as ultimo where index=* earliest=-7d by index sourcetype\n| eval horas=round((now()-ultimo)/3600,1)\n| where horas>4\n| sort - horas\n| convert ctime(ultimo)",
+   "desafio": "Meça o atraso entre o evento acontecer e chegar ao Splunk, em uma fonte.",
+   "resposta": "index=SEU_INDEX earliest=-4h\n| eval atraso=_indextime-_time\n| stats median(atraso) as normal perc95(atraso) as pior_caso by sourcetype",
+   "porque": "Se o pior caso for 10 minutos e a regra olha só os últimos 5, ela perde eventos. Atraso negativo costuma ser fuso horário errado."
+  },
+  {
+   "id": "regra-ruidosa",
+   "nome": "Caçar regra ruidosa",
+   "ideia": "O Splunk registra cada busca agendada: quando rodou, quantos resultados trouxe e se foi pulada. Dá para medir as regras com isso.",
+   "noSoc": "Mostra em número onde vale ajustar. É o melhor assunto para levar ao gestor.",
+   "aviso": "Precisa de acesso ao índice _internal. Se não tiver, peça a quem administra.",
+   "spl": "index=_internal sourcetype=scheduler savedsearch_name=* earliest=-7d\n| stats count(eval(status=\"success\")) as execucoes\n    count(eval(status=\"skipped\")) as puladas\n    sum(result_count) as resultados by app savedsearch_name\n| sort - resultados",
+   "desafio": "Liste as regras que rodaram e nunca trouxeram resultado.",
+   "resposta": "| where execucoes>0 AND (resultados=0 OR isnull(resultados))",
+   "porque": "Nunca disparar pode ser bom sinal ou regra quebrada. Teste com um evento de exemplo. Regra pulada é pior: naquele horário ninguém estava olhando."
+  },
+  {
+   "id": "risco",
+   "nome": "Somar sinais fracos com RBA",
+   "ideia": "No RBA, cada sinal dá pontos a uma pessoa ou máquina. O alerta só nasce quando os pontos se acumulam.",
+   "noSoc": "Dez sinais fracos viram um alerta com contexto, em vez de dez alertas soltos.",
+   "spl": "| makeresults format=csv data=\"entidade,regra,tatica,pontos\nana,Login de lugar novo,Acesso inicial,20\nana,Regra de caixa criada,Persistencia,30\nana,Download acima do normal,Exfiltracao,40\nbruno,Senha errada,Acesso a credenciais,10\nbruno,Senha errada,Acesso a credenciais,10\nbruno,Senha errada,Acesso a credenciais,80\"\n| stats sum(pontos) as total dc(regra) as regras dc(tatica) as taticas\n    values(regra) as motivos by entidade",
+   "desafio": "Alerte só quem tem pontos de três táticas ou mais.",
+   "resposta": "| where taticas>=3",
+   "porque": "O Bruno soma mais pontos, mas é a mesma regra repetida. A Ana tem menos pontos e uma história completa de ataque."
+  }
+ ]
+}

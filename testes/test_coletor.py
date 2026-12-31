@@ -120,6 +120,17 @@ class Coletor(unittest.TestCase):
         semana = c.destacar([antiga, kev], AGORA, quantos=8, horas=168, com_kev=False)
         self.assertEqual([d["id"] for d in semana], ["a"])
 
+    def test_conteudo_do_soc(self):
+        site = Path(c.__file__).parent / "site"
+        soc, tecnicas = json.loads((site / "soc.json").read_text("utf-8")), json.loads((site / "deteccoes.json").read_text("utf-8"))
+        guias, ids = {g["id"] for g in soc["guias"]}, {t["id"] for t in tecnicas}
+        for g in soc["guias"]:
+            self.assertLessEqual(set(g["tecnicas"]), ids)
+        for caso in soc["casos"]:
+            self.assertIn(caso["guia"], guias)
+            self.assertIn(caso["resposta"], ("ataque", "esperado", "falta"))
+            self.assertEqual(sum(bool(e.get("chave")) for e in caso["evidencias"]), 1, caso["id"])
+
 
 if __name__ == "__main__":
     unittest.main()

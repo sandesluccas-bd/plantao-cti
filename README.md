@@ -61,10 +61,15 @@ Com `"categoria": "malware"`, tudo daquela fonte vai para uma categoria fixa.
 | Semana | Principais casos, falhas novas em exploração, assuntos e técnicas dos últimos 7 dias, com texto pronto para copiar. A comparação recomeça quando a lista de fontes muda |
 | CVEs | Prioridade, nota, exploração, EPSS e notícias de cada falha citada recentemente |
 | Sugestões | Monta a mensagem e abre o WhatsApp. O site não recebe nem guarda nada |
-| Detecção | 16 técnicas do MITRE ATT&CK em português, com sinais, logs e uma busca SPL de exemplo. O conteúdo fica em `site/deteccoes.json` |
+| SOC, Triagem | Cinco tipos de alerta com passos, sinais, quando escalar, busca SPL e anotação para copiar |
+| SOC, Treino | 12 alertas fictícios para investigar e decidir. O placar fica só no navegador |
+| SOC, Splunk | Trilha com nove passos, da contagem ao RBA. Quase todos usam `makeresults`, sem precisar de dados indexados |
+| SOC, Detecção | 16 técnicas do MITRE ATT&CK em português, com sinais, logs e uma busca SPL de exemplo. O conteúdo fica em `site/deteccoes.json` |
 | CTI | O que é inteligência de ameaças e uma rotina para usar o site |
 | Glossário | Siglas e termos, com busca. Os textos ficam em `site/glossario.json` |
 | Ferramentas | Extrai IPs, domínios, links, e-mails, hashes e CVEs de um texto e monta uma busca para o Splunk. Tudo roda no navegador |
+
+Triagem, Treino e Splunk ficam em `site/soc.json`. Todo o conteúdo é fictício ou genérico: nada de ambiente de trabalho entra aqui.
 
 ## Recursos do painel
 

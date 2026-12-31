@@ -328,3 +328,36 @@ header{position:relative}
 .barras-semana dd{margin:0;font-variant-numeric:tabular-nums}
 @media(max-width:760px){.barras-semana div{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0}.barras-semana i{grid-column:1/3;grid-row:2}}
 .lista-cves .tambem a{font-size:inherit;font-weight:400}
+
+/* SOC: partes, guia, treino e trilha */
+.submenu{max-width:1440px;margin:0 auto;padding:0 20px;display:flex;gap:4px}
+.submenu a{display:flex;align-items:center;min-height:48px;padding:0 12px;color:#fff;text-decoration:none;font-weight:600;border-bottom:4px solid transparent}
+.submenu a:hover{border-color:#8cc9c5}
+.submenu a[aria-current]{border-color:#fff}
+@media(max-width:760px){.submenu{padding:0 6px;gap:0;justify-content:space-between}.submenu a{padding:0 10px}}
+.conferir{list-style:none;margin:0;padding:0;background:var(--folha);border-radius:12px}
+.conferir li+li{border-top:1px solid var(--linha)}
+.conferir label{display:flex;gap:12px;padding:12px 20px;cursor:pointer}
+.conferir input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--link)}
+.conferir :checked+span{color:var(--suave)}
+#conteudo .placar{font-weight:600;font-size:1.25rem}
+#conteudo .placar+.acoes{margin:14px 0 8px}
+.lista-cves .certo{font-weight:600;color:var(--atualizacoes)}
+.lista-cves .rever{font-weight:600;color:var(--phishing)}
+.alerta{margin:18px 0 0;background:var(--folha);border-radius:12px;border-left:6px solid var(--exploradas);padding:10px 20px}
+.alerta div{display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px;padding:6px 0}
+.alerta dt{font-size:1rem;font-weight:400;color:var(--suave)}
+.alerta dd{margin:0;color:var(--tinta);font-weight:600}
+.investigar{margin-top:12px;display:grid;gap:8px}
+.investigar details,.resposta{background:var(--folha);border-radius:12px;padding:0 20px}
+.investigar summary,.resposta summary{padding:13px 0;font-weight:600;color:var(--link)}
+.investigar p{padding-bottom:14px;max-width:75ch}
+.resposta{margin-top:12px}
+.resposta pre{background:var(--fundo)}
+.resposta p{margin-top:12px;max-width:75ch}
+#conteudo .resposta .acoes{margin:12px 0 16px}
+#conteudo div.acoes{margin-top:12px}
+.acoes button:disabled{cursor:default;color:var(--suave)}
+.acoes button[aria-pressed=true]{background:var(--tinta);color:var(--fundo);border-color:var(--tinta)}
+.veredito.certo{border-color:var(--atualizacoes)}.veredito.certo b{color:var(--atualizacoes)}
+@media(max-width:760px){.alerta div{grid-template-columns:104px minmax(0,1fr)}}
