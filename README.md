@@ -34,10 +34,12 @@ Se uma fonte cair, as outras continuam, e o rodapé do site mostra qual está se
 
 | Fonte | O que traz |
 |---|---|
-| BoletimSec, Minuto da Segurança | Notícias em português |
-| BleepingComputer, The Hacker News, SecurityWeek | Notícias em inglês |
+| BoletimSec, Minuto da Segurança, Tecnoblog | Notícias em português |
+| BleepingComputer, The Hacker News, SecurityWeek, The Record, Krebs on Security | Notícias em inglês |
 | Securelist, Unit 42, Cisco Talos | Pesquisas e campanhas |
-| The DFIR Report, SANS ISC, Elastic Security Labs, Microsoft Security | Investigações e detecção, guardadas por 60 dias |
+| Google Threat Intelligence, Check Point Research, Rapid7, The DFIR Report, SANS ISC, Elastic Security Labs, Microsoft Security | Investigações e detecção, guardadas por 60 dias |
+| Salesforce Security | Avisos e investigações do Salesforce |
+| Fortinet, Cisco e Palo Alto PSIRT | Avisos de firewall, VPN e rede, guardados por 30 dias |
 | Microsoft MSRC, Ubuntu | Atualizações de sistema |
 | CISA KEV | Falhas com exploração confirmada e prazo de correção |
 | NVD | CVEs novas com CVSS 9.0 ou mais, e os detalhes das CVEs citadas (8 por coleta, pelo limite do serviço) |
@@ -56,6 +58,7 @@ Com `"categoria": "malware"`, tudo daquela fonte vai para uma categoria fixa.
 | Página | O que tem |
 |---|---|
 | Notícias | O painel, com busca, categorias e destaques |
+| Semana | Principais casos, falhas novas em exploração, assuntos e técnicas dos últimos 7 dias, com texto pronto para copiar. A comparação recomeça quando a lista de fontes muda |
 | CVEs | Prioridade, nota, exploração, EPSS e notícias de cada falha citada recentemente |
 | Sugestões | Monta a mensagem e abre o WhatsApp. O site não recebe nem guarda nada |
 | Detecção | 16 técnicas do MITRE ATT&CK em português, com sinais, logs e uma busca SPL de exemplo. O conteúdo fica em `site/deteccoes.json` |

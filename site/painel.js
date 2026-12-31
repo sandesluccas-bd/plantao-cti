@@ -22,6 +22,9 @@ const LOTES = {
   "NVD": ["CVE crítica", "CVEs críticas"],
   "Microsoft MSRC": ["aviso da Microsoft", "avisos da Microsoft"],
   "Ubuntu": ["aviso do Ubuntu", "avisos do Ubuntu"],
+  "Fortinet PSIRT": ["aviso da Fortinet", "avisos da Fortinet"],
+  "Cisco PSIRT": ["aviso da Cisco", "avisos da Cisco"],
+  "Palo Alto PSIRT": ["aviso da Palo Alto", "avisos da Palo Alto"],
 };
 const KEV = "CISA KEV", NO_ALERTA = 4;
 const $ = id => document.getElementById(id);

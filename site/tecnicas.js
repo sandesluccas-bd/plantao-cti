@@ -4,7 +4,7 @@
 const AMPLAS = new Set(["T1190", "T1490", "T1566", "T1547.001"]);
 const semAcento = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function tecnicasDe(noticia, tecnicas) {
-  if (["NVD", "CISA KEV", "Microsoft MSRC", "Ubuntu"].includes(noticia.fonte)) return [];
+  if (/^(NVD|CISA KEV|Microsoft MSRC|Ubuntu|.* PSIRT)$/.test(noticia.fonte)) return [];
   const titulo = semAcento(noticia.titulo), texto = semAcento(noticia.resumo);
   const inteira = p => new RegExp("(?:^|[^a-z0-9])(?:" + p + ")(?![a-z0-9])");
   return tecnicas.map(t => {

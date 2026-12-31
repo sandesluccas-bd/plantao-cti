@@ -340,9 +340,10 @@ EXPLORADA = re.compile(r"\b(exploited|exploiting|(hackers?|attackers?|criminals)
 ZERO_DAY = re.compile(r"\b(zero|0) days?\b")
 
 
-def destacar(itens, agora, quantos=5):
-    """Escolhe os casos mais importantes das últimas 24 horas e diz o motivo de cada um."""
-    recentes = [i for i in itens if ler_data(i["data"]) >= agora - timedelta(hours=48 if i.get("so_dia") else 24)]
+def destacar(itens, agora, quantos=5, horas=24, com_kev=True):
+    """Escolhe os casos mais importantes do período e diz o motivo de cada um."""
+    recentes = [i for i in itens if ler_data(i["data"]) >= agora - timedelta(hours=horas + (24 if i.get("so_dia") else 0))
+                and (com_kev or i["fonte"] != "CISA KEV")]
     notas = {c.upper(): i["cvss"] for i in itens if i.get("cvss") for c in CVE.findall(i["titulo"])}
     kev = {c.upper() for i in itens if i["categorias"][0] == "exploradas" for c in CVE.findall(i["titulo"])}
     casos = {}
@@ -381,6 +382,9 @@ def destacar(itens, agora, quantos=5):
 
 # --- Página de CVE ---
 
+AVISOS = {"Microsoft MSRC", "Ubuntu", "Fortinet PSIRT", "Cisco PSIRT", "Palo Alto PSIRT"}
+
+
 def completar_cves(lista, anteriores, fontes, agora, por_vez=8):
     """Junta nota, exploração e EPSS das CVEs citadas no painel. Consulta poucas por vez, pelo limite do NVD."""
     citadas = {}
@@ -399,7 +403,7 @@ def completar_cves(lista, anteriores, fontes, agora, por_vez=8):
 
     # Primeiro as que aparecem em notícia ou já estão em exploração. Avisos em lote ficam para o fim.
     fila = sorted((c for c in citadas if vencida(c)),
-                  key=lambda c: (citadas[c] <= {"Microsoft MSRC", "Ubuntu"}, "kev" not in saida[c], c))
+                  key=lambda c: (citadas[c] <= AVISOS, "kev" not in saida[c], c))
     feitas = 0
     for c in fila[:por_vez]:
         time.sleep(7)
@@ -465,10 +469,15 @@ def main():
     if not any(s["ok"] for s in situacao):
         sys.exit("Nenhuma fonte respondeu. O site continua com a versão anterior.")
     lista = sorted((i for i in itens.values() if ler_data(i["data"]) >= prazos[i["fonte"]]), key=lambda i: i["data"], reverse=True)
+    # Comparar semanas só vale com as mesmas fontes: quando a lista muda, a contagem recomeça.
+    mesmas = {f["nome"] for f in anterior.get("fontes", [])} == ativas
+    desde = (mesmas and anterior.get("desde")) or agora.isoformat(timespec="seconds")
     noticias = {f["nome"] for f in config["fontes"] if f["tipo"] == "rss" and not f.get("categoria")}
     agrupar([i for i in lista if i["fonte"] in noticias])
     SAIDA.write_text(json.dumps({"atualizado": agora.isoformat(timespec="seconds"), "fontes": situacao,
-                                 "destaques": destacar(lista, agora), "itens": lista},
+                                 "destaques": destacar(lista, agora),
+                                 "semana": destacar(lista, agora, quantos=8, horas=168, com_kev=False),
+                                 "desde": desde, "itens": lista},
                                 ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{len(lista)} itens no painel")
     responderam = {f["nome"] for f in situacao if f["ok"]}

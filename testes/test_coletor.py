@@ -113,6 +113,13 @@ class Coletor(unittest.TestCase):
         r = c.ler_rss({**F, "extra": "investigacoes", "ignorar_titulo": ["stormcast"]}, xml, AGORA)
         self.assertEqual([i["categorias"] for i in r], [["ransomware", "phishing", "investigacoes"]])
 
+    def test_resumo_da_semana(self):
+        antiga = {**self.noticia("a", "Hackers exploit HaloPSA zero-day", "A"), "data": "2026-12-24T10:00:00+00:00"}
+        kev = {**self.noticia("k", "CVE-2026-10001: X", "CISA KEV"), "categorias": ["exploradas"]}
+        self.assertEqual(c.destacar([antiga], AGORA), [])
+        semana = c.destacar([antiga, kev], AGORA, quantos=8, horas=168, com_kev=False)
+        self.assertEqual([d["id"] for d in semana], ["a"])
+
 
 if __name__ == "__main__":
     unittest.main()
