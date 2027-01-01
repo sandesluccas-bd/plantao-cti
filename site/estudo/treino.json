@@ -564,7 +564,7 @@
    "desafio": "Encontre origens que falharam em dez contas diferentes ou mais.",
    "resposta": "| tstats summariesonly=false dc(Authentication.user) as contas count\n    from datamodel=Authentication\n    where Authentication.action=\"failure\" earliest=-24h by Authentication.src\n| rename \"Authentication.*\" as \"*\"\n| where contas>=10",
    "porque": "Com summariesonly=false a busca também lê o que ainda não foi acelerado: é mais lenta, mas não deixa buraco. Sem aceleração, summariesonly=true volta vazio.",
-   "testada": "2027-01-01"
+   "validada": "2027-01-01"
   },
   {
    "id": "fonte-parada",

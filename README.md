@@ -103,7 +103,7 @@ A área de estudo fica em `site/estudo/`, com menu e cor próprios, separada da 
 
 Os exercícios ficam em `site/estudo/treino.json`. O progresso fica só no navegador. Todo o conteúdo é fictício ou genérico: nada de ambiente de trabalho entra aqui.
 
-**Situação das buscas:** em 01/01/2027, as 21 buscas de Triagem e Detecção passaram no teste de lógica, num laboratório com Splunk Enterprise 10.6 e 237 eventos fictícios de ataque e de uso normal. Oito dos nove passos da trilha foram validados como estão, e o do CIM teve a lógica testada com um modelo de dados mínimo. Falta rodar com logs reais, em que os nomes dos campos podem mudar. No JSON, `"testada": "AAAA-MM-DD"` marca a lógica e `"validada": "AAAA-MM-DD"`, a busca que rodou como está.
+**Situação das buscas:** em 01/01/2027, as 21 buscas de Triagem e Detecção passaram no teste de lógica, num laboratório com Splunk Enterprise 10.6 e 237 eventos fictícios de ataque e de uso normal. Os nove passos da trilha foram validados, o do CIM com o Splunk Common Information Model 8.9.0. Falta rodar com logs reais, em que os nomes dos campos podem mudar. No JSON, `"testada": "AAAA-MM-DD"` marca a lógica e `"validada": "AAAA-MM-DD"`, a busca que rodou como está.
 
 Os endereços antigos (`soc.html`, `cti.html`, `glossario.html`) levam para os novos.
 
@@ -197,7 +197,6 @@ Foi feito para laboratório: o servidor precisa de acesso à internet e de Pytho
 ## Próximos passos
 
 1. **Passagem de turno:** resumo das últimas 8 ou 12 horas, com o que atinge o ambiente da pessoa primeiro, pronto para copiar.
-2. **CIM oficial no laboratório,** para validar o passo que falta na trilha.
-3. **Testar as buscas com logs reais,** num ambiente autorizado, para acertar campos e ruído.
+2. **Testar as buscas com logs reais,** num ambiente autorizado, para acertar campos e ruído.
 
 This product uses the NVD API but is not endorsed or certified by the NVD.
