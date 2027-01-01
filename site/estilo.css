@@ -405,3 +405,15 @@ footer a{color:var(--link);text-underline-offset:3px}
 #da-fonte .conferir{margin:14px 0 20px}
 #ja-existe{margin-top:8px;font-weight:600;color:var(--phishing)}
 #ja-existe:empty{display:none}
+
+/* Casos: linha do tempo */
+.linha-tempo{list-style:none;margin:12px 0 0;padding:0 0 0 22px;border-left:3px solid var(--linha)}
+.linha-tempo>li{position:relative;padding-bottom:22px}
+.linha-tempo>li::before{content:"";position:absolute;left:-31px;top:6px;width:15px;height:15px;border-radius:50%;background:var(--link);border:3px solid var(--fundo);box-sizing:border-box}
+.linha-tempo h3{font-size:1.125rem}
+.passo{background:var(--folha);border-radius:12px;padding:14px 18px;margin-top:10px}
+.passo>a{color:var(--tinta);font-weight:600;text-decoration:none}
+.passo>a:hover{text-decoration:underline}
+.fase{font-weight:600}
+.f-exploracao{color:var(--exploradas)}.f-correcao{color:var(--atualizacoes)}.f-incidente{color:var(--vazamentos)}.f-divulgacao{color:var(--vulnerabilidades)}
+.pagina .pontos a{color:var(--link);text-underline-offset:3px}

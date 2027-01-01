@@ -293,7 +293,7 @@ function cartao(i) {
   corpo.append(info);
   const outras = tambem(i);
   if (outras) corpo.append(outras);
-  corpo.append(comoDetectar(i));
+  corpo.append(comoDetectar(i), linhaDoTempo(i));
   corpo.append(acoes(i));
   aoAbrir(art, i);
   art.append(selo, corpo); li.append(art);
@@ -389,7 +389,7 @@ function desenharDestaques(mostrar) {
     corpo.append(h, info);
     const outras = tambem(i);
     if (outras) corpo.append(outras);
-  corpo.append(comoDetectar(i));
+  corpo.append(comoDetectar(i), linhaDoTempo(i));
     corpo.append(acoes(i));
     if (estaLida(i)) li.classList.add("lida");
     aoAbrir(li, i);
@@ -439,6 +439,14 @@ function comoDetectar(i) {
     a.href = "deteccao.html#" + t.id;
     p.append(n ? ", " : "", a);
   });
+  return p;
+}
+// Casos com várias publicações têm uma página com a história em ordem.
+function linhaDoTempo(i) {
+  const c = (dados.casos || []).find(c => c.itens.some(x => x.id === i.id));
+  if (!c) return "";
+  const p = el("p", "tambem"), a = el("a", "", `Linha do tempo: ${c.nome}`);
+  a.href = "casos.html#" + c.id; p.append(a);
   return p;
 }
 const abertos = new Set();

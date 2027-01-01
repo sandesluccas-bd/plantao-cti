@@ -82,6 +82,7 @@ Campos opcionais:
 |---|---|
 | Notícias | O painel, com "Isso me afeta?", destaques do dia, busca e categorias |
 | Semana | Principais casos, falhas novas em exploração, assuntos e técnicas dos últimos 7 dias, com texto pronto para copiar. A comparação recomeça quando a lista de fontes muda |
+| Casos | Linha do tempo dos assuntos com três publicações ou mais, em dias diferentes: divulgação, exploração, correção e invasão. A regra está em `montar_casos`, no `coletor.py` |
 | CVEs | Prioridade, nota, exploração, EPSS e notícias de cada falha citada recentemente |
 | Triagem | Cinco tipos de alerta com verificações, sinais, quando escalar, busca SPL e anotação para copiar. Conteúdo em `site/triagem.json` |
 | Detecção | 16 técnicas do MITRE ATT&CK em português, com sinais, logs e uma busca SPL. Conteúdo em `site/deteccoes.json` |
@@ -184,9 +185,8 @@ Abra `http://localhost:8000`. Para rodar os testes: `python -m unittest discover
 ## Próximos passos
 
 1. **Passagem de turno:** resumo das últimas 8 ou 12 horas, com o que atinge o ambiente da pessoa primeiro, pronto para copiar.
-2. **Linha do tempo do caso:** quando várias fontes falam do mesmo ataque, mostrar a divulgação, a exploração e a correção em ordem.
-3. **Validar as buscas** de Triagem e Detecção em laboratório, começando por mesma senha em muitas contas, acesso remoto entre máquinas e log apagado.
-4. **CIM no laboratório,** para validar o passo que falta na trilha.
-5. **Dashboard no Splunk do laboratório,** com os dados do site.
+2. **Validar as buscas** de Triagem e Detecção em laboratório, começando por mesma senha em muitas contas, acesso remoto entre máquinas e log apagado.
+3. **CIM no laboratório,** para validar o passo que falta na trilha.
+4. **Dashboard no Splunk do laboratório,** com os dados do site.
 
 This product uses the NVD API but is not endorsed or certified by the NVD.

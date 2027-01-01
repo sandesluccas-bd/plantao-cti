@@ -144,6 +144,22 @@ class Coletor(unittest.TestCase):
             if "fonte" in t:
                 self.assertIn(t["fonte"], fontes)
 
+    def test_linha_do_tempo(self):
+        def i(n, dia, fonte, titulo, **e):
+            return {"id": str(n), "data": f"2026-12-{dia}T10:00:00+00:00", "fonte": fonte, "titulo": titulo, "resumo": "", **e}
+        itens = [i(1, 16, "A", "Atacantes exploram falha no Citrix NetScaler"),
+                 i(2, 22, "A", "PaperCut alerta para falha explorada em servidores"),
+                 i(3, 24, "CISA KEV", "CVE-2026-1: PaperCut NG Code Injection Vulnerability"),
+                 i(4, 26, "B", "Nova falha no PaperCut recebe aviso do fabricante"),
+                 i(5, 27, "B", "PaperCut corrige falha com atualização de segurança"),
+                 i(6, 28, "B", "Empresa Citrix sofre invasão e pede troca de senhas"),
+                 i(7, 29, "A", "Clientes da Citrix recebem aviso após invasão")]
+        casos = c.montar_casos(itens, {"A", "B"})
+        self.assertEqual([[x["id"] for x in k["itens"]] for k in casos], [["2", "3", "4", "5"]])
+        self.assertEqual(casos[0]["nome"], "PaperCut")
+        self.assertEqual(casos[0]["itens"][1]["fases"], ["exploracao"])
+        self.assertIn("correcao", casos[0]["itens"][3]["fases"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -288,14 +288,9 @@ def _em_frase(titulo):
     return bool(meio) and sum(p[0].isupper() for p in meio) / len(meio) < 0.6
 
 
-def agrupar(itens, janela=timedelta(hours=72)):
-    """Marca com o mesmo "grupo" as notícias que tratam do mesmo caso em fontes diferentes."""
-    for i in itens:
-        i.pop("grupo", None)
-    itens = sorted((i for i in itens if not RESUMAO.search(i["titulo"])), key=lambda i: i["data"])
+def _nomes_proprios(itens):
+    """Palavras de cada título e quais delas são nomes próprios, como PaperCut ou SonicWall."""
     palavras = [_palavras(i["titulo"]) for i in itens]
-    cves = [set(map(str.upper, CVE.findall(i["titulo"] + " " + i["resumo"]))) for i in itens]
-    frequencia = Counter(p for ps in palavras for p in ps)
     nomes, minusculas = set(), set()
     for i, ps in zip(itens, palavras):
         primeira = simplificar(i["titulo"]).split(" ")[0]
@@ -306,7 +301,21 @@ def agrupar(itens, janela=timedelta(hours=72)):
                 minusculas.add(simples)
             elif _em_frase(i["titulo"]):  # primeira palavra: só vale se nunca aparecer em minúscula
                 nomes.add(simples)
-    nomes -= minusculas | FREQUENTES
+    return palavras, nomes - minusculas - FREQUENTES
+
+
+def _cves_de(i):
+    return set(i.get("cves") or ()) | {c.upper() for c in CVE.findall(i["titulo"] + " " + i["resumo"])}
+
+
+def agrupar(itens, janela=timedelta(hours=72)):
+    """Marca com o mesmo "grupo" as notícias que tratam do mesmo caso em fontes diferentes."""
+    for i in itens:
+        i.pop("grupo", None)
+    itens = sorted((i for i in itens if not RESUMAO.search(i["titulo"])), key=lambda i: i["data"])
+    palavras, nomes = _nomes_proprios(itens)
+    cves = [_cves_de(i) for i in itens]
+    frequencia = Counter(p for ps in palavras for p in ps)
 
     def mesmo_caso(a, b):
         if cves[a] & cves[b]:
@@ -332,12 +341,95 @@ def agrupar(itens, janela=timedelta(hours=72)):
                 itens[m]["grupo"] = itens[g[0]]["id"]
 
 
+AVISOS = {"Microsoft MSRC", "Ubuntu", "Fortinet PSIRT", "Cisco PSIRT", "Palo Alto PSIRT"}
+
 # --- O que importa hoje ---
 
 EXPLORADA = re.compile(r"\b(exploited|exploiting|(hackers?|attackers?|criminals) (are )?exploit|active(ly)? exploit\w*|"
                        r"in attacks|zero days? attacks?|exploram|explora falha|exploracao de|ataques com zero day|"
                        r"tentativas de (ataque|exploracao))\b")
 ZERO_DAY = re.compile(r"\b(zero|0) days?\b")
+
+
+# --- Linha do tempo de um caso ---
+
+CORRECAO = re.compile(r"\b(patch(es|ed)?|fix(es|ed)?|hotfix|security updates?|emergency updates?|corrige\w*|correcao|"
+                      r"atualizacao de seguranca|libera atualizacao)\b")
+SEM_CORRECAO = re.compile(r"\b(unpatched|no patch|sem correcao|still unpatched|orders? urgent fixes)\b")
+INCIDENTE = re.compile(r"\b(breach\w*|hacked|hack|stole|stolen|invad\w+|invasao|incidente|vazamento\w*|offline|"
+                       r"outage|suspende\w*|cyberattack|redefine senhas)\b")
+DIVULGADA = re.compile(r"\b(flaws?|vulnerabilit\w+|falhas?|vulnerabilidades?|backdoor|zero days?|0 days?|bug|exploit)\b")
+
+
+def fases(i):
+    """Em que momento do caso a publicação se encaixa. Pode ser mais de um."""
+    if i["fonte"] == "CISA KEV":
+        return ["exploracao"]
+    if i["fonte"] in AVISOS:
+        return ["correcao"]
+    t = simplificar(i["titulo"])
+    saida = ["exploracao"] if EXPLORADA.search(t) or re.search(r"\b(exploited|exploitation|explorad[ao]s?|exploracao)\b", t) else []
+    if CORRECAO.search(t) and not SEM_CORRECAO.search(t):
+        saida.append("correcao")
+    if INCIDENTE.search(t):
+        saida.append("incidente")
+    return saida or (["divulgacao"] if DIVULGADA.search(t) else ["novidade"])
+
+
+def montar_casos(itens, noticias):
+    """Liga publicações do mesmo caso ao longo dos dias, por CVE ou por nome próprio em comum."""
+    itens = sorted((i for i in itens if (i["fonte"] in noticias or i["fonte"] in AVISOS or i["fonte"] == "CISA KEV")
+                    and not RESUMAO.search(i["titulo"])), key=lambda i: (i["data"], i["id"]))
+    novas = [i for i in itens if i["fonte"] in noticias]
+    palavras, nomes = _nomes_proprios(novas)
+    por_id = {i["id"]: ps for i, ps in zip(novas, palavras)}
+    frequencia = Counter(p for ps in palavras for p in ps)
+    casos = []
+    for i in novas:
+        ps = por_id[i["id"]]
+        meus, cves = {p for p in ps if p in nomes and frequencia[p] <= 12}, _cves_de(i)
+        melhor, pontos = None, 0
+        for c in casos:
+            # Só os nomes do começo do caso, ou que se repetem nele, atraem outras notícias:
+            # "CISA alerta sobre SonicWall, Movable Type e Rocket" não pode juntar três casos.
+            fortes = {p for p, n in c["nomes"].items() if n > 1 or p in c["inicio"]}
+            certo = 5 * len(cves & c["cves"]) + 4 * bool(i.get("grupo") and i.get("grupo") in c["grupos"])
+            # Mesmo fornecedor, dias depois e assunto trocado (falha x invasão): é outro caso.
+            longe = ler_data(i["data"]) - ler_data(c["itens"][-1]["data"]) > timedelta(days=5)
+            trocou = ("incidente" in fases(i)) != any("incidente" in fases(x) for x in c["itens"])
+            n = certo + (0 if not certo and longe and trocou else 3 * len(meus & fortes))
+            if n > pontos or (n == pontos and n and c["itens"][-1]["data"] > melhor["itens"][-1]["data"]):
+                melhor, pontos = c, n
+        if not melhor:
+            melhor = {"itens": [], "nomes": Counter(), "inicio": meus, "cves": set(), "grupos": set(), "grafia": {}}
+            casos.append(melhor)
+        melhor["itens"].append(i)
+        melhor["nomes"].update(meus)
+        melhor["cves"] |= cves if len(cves) <= 5 else set()
+        melhor["grupos"] |= {i["grupo"]} if i.get("grupo") else set()
+        for p in meus:
+            melhor["grafia"].setdefault(p, Counter())[ps[p]] += 1
+    saida = []
+    for c in casos:
+        principal = [p for p, n in c["nomes"].most_common() if n > 1 and p in c["nomes"]]
+        for i in itens:
+            if i["fonte"] in noticias:
+                continue
+            citadas = _cves_de(i)
+            produto = set(_palavras(i["titulo"])) & set(principal[:2])
+            if citadas & c["cves"] or (i["fonte"] == "CISA KEV" and produto):
+                c["itens"].append(i)
+        c["itens"].sort(key=lambda i: (i["data"], i["id"]))
+        # Dias no horário de Brasília. O que só tem data fica como está.
+        dias = {i["data"][:10] if i.get("so_dia") else (ler_data(i["data"]) - timedelta(hours=3)).isoformat()[:10]
+                for i in c["itens"]}
+        if len(c["itens"]) < 3 or len(dias) < 2 or not principal:
+            continue
+        nome = c["grafia"][principal[0]].most_common(1)[0][0]
+        saida.append({"id": c["itens"][0]["id"], "nome": nome, "cves": sorted(c["cves"])[:10],
+                      "itens": [{"id": i["id"], "fases": fases(i)} for i in c["itens"]]})
+    ultima = {c["id"]: max(i["data"] for i in itens if i["id"] in {x["id"] for x in c["itens"]}) for c in saida}
+    return sorted(saida, key=lambda c: ultima[c["id"]], reverse=True)
 
 
 def destacar(itens, agora, quantos=5, horas=24, com_kev=True):
@@ -381,9 +473,6 @@ def destacar(itens, agora, quantos=5, horas=24, com_kev=True):
 
 
 # --- Página de CVE ---
-
-AVISOS = {"Microsoft MSRC", "Ubuntu", "Fortinet PSIRT", "Cisco PSIRT", "Palo Alto PSIRT"}
-
 
 def completar_cves(lista, anteriores, fontes, agora, por_vez=8):
     """Junta nota, exploração e EPSS das CVEs citadas no painel. Consulta poucas por vez, pelo limite do NVD."""
@@ -477,7 +566,7 @@ def main():
     SAIDA.write_text(json.dumps({"atualizado": agora.isoformat(timespec="seconds"), "fontes": situacao,
                                  "destaques": destacar(lista, agora),
                                  "semana": destacar(lista, agora, quantos=8, horas=168, com_kev=False),
-                                 "desde": desde, "itens": lista},
+                                 "casos": montar_casos(lista, noticias), "desde": desde, "itens": lista},
                                 ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{len(lista)} itens no painel")
     responderam = {f["nome"] for f in situacao if f["ok"]}
