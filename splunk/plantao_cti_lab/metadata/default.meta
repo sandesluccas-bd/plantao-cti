@@ -1,0 +1,12 @@
+[]
+access = read : [ * ], write : [ admin ]
+export = none
+
+[lookups]
+export = system
+
+[transforms]
+export = system
+
+[props]
+export = system

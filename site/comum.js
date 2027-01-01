@@ -19,12 +19,14 @@ function lista(itens) {
   return ol;
 }
 
-// Uma busca só vira "validada" quando o JSON traz a data do teste, como "validada": "2027-01-15".
-function estadoBusca(validada, pronta) {
-  const p = el("p", "estado-busca" + (validada ? " validada" : ""));
-  p.append(el("b", "", validada ? "Validada em laboratório" : "Exemplo"), validada
-    ? ` em ${validada.split("-").reverse().join("/")}. ${pronta ? "Roda como está, sem trocar nada." : "Confira o index e os nomes dos campos do seu ambiente."}`
-    : ", ainda não validado em laboratório. Troque o index e confira os nomes dos campos.");
+// Três estados, pelas datas do JSON: "validada" (rodou no lab como está), "testada" (a lógica passou
+// com eventos fictícios, mas os campos podem mudar no seu ambiente) ou nenhum dos dois, que é só exemplo.
+function estadoBusca(x, pronta) {
+  const p = el("p", "estado-busca" + (x.validada || x.testada ? " validada" : "")), data = d => d.split("-").reverse().join("/");
+  const [nome, texto] = x.validada ? ["Validada em laboratório", ` em ${data(x.validada)}. ${pronta ? "Roda como está, sem trocar nada." : "Confira o index e os nomes dos campos do seu ambiente."}`]
+    : x.testada ? ["Lógica testada em laboratório", ` em ${data(x.testada)}, com eventos fictícios de ataque e de uso normal. Troque o index e confira os nomes dos campos.`]
+    : ["Exemplo", ", ainda não testado em laboratório. Troque o index e confira os nomes dos campos."];
+  p.append(el("b", "", nome), texto);
   return p;
 }
 const pegar = u => fetch(u, { cache: "no-cache" }).then(r => { if (!r.ok) throw r; return r.json(); });

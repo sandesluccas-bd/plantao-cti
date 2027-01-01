@@ -103,7 +103,7 @@ A área de estudo fica em `site/estudo/`, com menu e cor próprios, separada da 
 
 Os exercícios ficam em `site/estudo/treino.json`. O progresso fica só no navegador. Todo o conteúdo é fictício ou genérico: nada de ambiente de trabalho entra aqui.
 
-**Buscas validadas:** em 31/12/2026, oito dos nove passos da trilha rodaram num laboratório com Splunk Enterprise 10.6. Falta o do CIM, que precisa do app Common Information Model. As buscas de Triagem e Detecção ainda são exemplos. Para marcar uma, depois de testar no lab, acrescente `"validada": "AAAA-MM-DD"` ao item no JSON. A página troca "Exemplo" por "Validada em laboratório", com a data.
+**Situação das buscas:** em 01/01/2027, as 21 buscas de Triagem e Detecção passaram no teste de lógica, num laboratório com Splunk Enterprise 10.6 e 237 eventos fictícios de ataque e de uso normal. Oito dos nove passos da trilha foram validados como estão, e o do CIM teve a lógica testada com um modelo de dados mínimo. Falta rodar com logs reais, em que os nomes dos campos podem mudar. No JSON, `"testada": "AAAA-MM-DD"` marca a lógica e `"validada": "AAAA-MM-DD"`, a busca que rodou como está.
 
 Os endereços antigos (`soc.html`, `cti.html`, `glossario.html`) levam para os novos.
 
@@ -182,11 +182,22 @@ Abra `http://localhost:8000`. Para rodar os testes: `python -m unittest discover
 - O trecho exibido é o que cada site envia no feed, encurtado para 240 caracteres. Não é um resumo feito por IA, e as fontes em inglês aparecem em inglês.
 - O agrupamento compara nomes e palavras dos títulos. Pode deixar passar uma repetição ou, mais raramente, juntar casos diferentes.
 
+## App para o Splunk
+
+A pasta `splunk/plantao_cti_lab` é um app para o Splunk Enterprise. Ele lê os dados públicos do site a cada 30 minutos, indexa só o que é novo em `index=plantao_cti` e traz um dashboard com filtro por período e tecnologia.
+
+Para instalar, compacte a pasta e envie em **Apps > Install App From File**:
+
+```
+tar -czf plantao_cti_lab.tar.gz -C splunk plantao_cti_lab
+```
+
+Foi feito para laboratório: o servidor precisa de acesso à internet e de Python 3, que já vem com o Splunk.
+
 ## Próximos passos
 
 1. **Passagem de turno:** resumo das últimas 8 ou 12 horas, com o que atinge o ambiente da pessoa primeiro, pronto para copiar.
-2. **Validar as buscas** de Triagem e Detecção em laboratório, começando por mesma senha em muitas contas, acesso remoto entre máquinas e log apagado.
-3. **CIM no laboratório,** para validar o passo que falta na trilha.
-4. **Dashboard no Splunk do laboratório,** com os dados do site.
+2. **CIM oficial no laboratório,** para validar o passo que falta na trilha.
+3. **Testar as buscas com logs reais,** num ambiente autorizado, para acertar campos e ruído.
 
 This product uses the NVD API but is not endorsed or certified by the NVD.

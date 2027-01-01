@@ -1,0 +1,41 @@
+<form version="1.1" theme="dark">
+  <label>Plantão CTI</label>
+  <description>O que saiu, o que já está em exploração e o que atinge cada tecnologia.</description>
+  <fieldset submitButton="false">
+    <input type="time" token="t"><label>Período</label><default><earliest>-7d@d</earliest><latest>now</latest></default></input>
+    <input type="dropdown" token="tec" searchWhenChanged="true">
+      <label>Tecnologia</label><choice value="*">Todas</choice><default>*</default>
+      <fieldForLabel>tecnologia</fieldForLabel><fieldForValue>tecnologia</fieldForValue>
+      <search><query>index=plantao_cti | stats count by "tecnologias{}" | rename "tecnologias{}" as tecnologia | sort tecnologia</query><earliest>-60d</earliest><latest>now</latest></search>
+    </input>
+  </fieldset>
+  <row>
+    <panel><single><title>Publicações</title>
+      <search><query>index=plantao_cti | fillnull value="nenhuma" "tecnologias{}" | search "tecnologias{}"="$tec$" | stats dc(id)</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search></single></panel>
+    <panel><single><title>Falhas novas em exploração, segundo a CISA</title>
+      <search><query>index=plantao_cti fonte="CISA KEV" | fillnull value="nenhuma" "tecnologias{}" | search "tecnologias{}"="$tec$" | stats dc(cve)</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search>
+      <option name="rangeColors">["0x53a051","0xdc4e41"]</option><option name="rangeValues">[0]</option><option name="useColors">1</option></single></panel>
+    <panel><single><title>Fontes que publicaram</title>
+      <search><query>index=plantao_cti | fillnull value="nenhuma" "tecnologias{}" | search "tecnologias{}"="$tec$" | stats dc(fonte)</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search></single></panel>
+  </row>
+  <row>
+    <panel><chart><title>Publicações por dia e assunto</title>
+      <search><query>index=plantao_cti fonte!="NVD" | fillnull value="nenhuma" "tecnologias{}" | search "tecnologias{}"="$tec$" | rename "categorias{}" as assunto | mvexpand assunto | timechart span=1d dc(id) by assunto limit=10</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search>
+      <option name="charting.chart">column</option><option name="charting.chart.stackMode">stacked</option><option name="charting.axisTitleX.visibility">collapsed</option><option name="charting.axisTitleY.visibility">collapsed</option></chart></panel>
+    <panel><chart><title>Tecnologias mais citadas</title>
+      <search><query>index=plantao_cti "tecnologias{}"=* | rename "tecnologias{}" as tecnologia | mvexpand tecnologia | search tecnologia="$tec$" | stats dc(id) as publicacoes by tecnologia | sort 12 - publicacoes</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search>
+      <option name="charting.chart">bar</option><option name="charting.legend.placement">none</option><option name="charting.axisTitleX.visibility">collapsed</option><option name="charting.axisTitleY.visibility">collapsed</option></chart></panel>
+  </row>
+  <row>
+    <panel><table><title>Corrigir primeiro: falhas em exploração</title>
+      <search><query>index=plantao_cti fonte="CISA KEV" | fillnull value="nenhuma" "tecnologias{}" | search "tecnologias{}"="$tec$" | stats latest(_time) as _time by cve | lookup plantao_cves cve OUTPUT nome cvss epss prazo ransomware | eval chance=if(epss!="",round(epss*100,1)."%","sem dado"), cvss=if(cvss!="",cvss,"sem nota"), dias=round((strptime(prazo,"%Y-%m-%d")-relative_time(now(),"@d"))/86400), entrou=strftime(_time,"%d/%m/%Y") | sort dias | table cve nome cvss chance entrou prazo dias ransomware | rename cve as CVE nome as Falha cvss as CVSS chance as "Chance em 30 dias" entrou as "Entrou na lista" prazo as "Prazo da CISA" dias as "Dias até o prazo" ransomware as Ransomware</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search>
+      <option name="count">10</option><option name="drilldown">row</option>
+      <drilldown><link target="_blank">https://sandesluccas-bd.github.io/plantao-cti/cve.html#$row.CVE$</link></drilldown></table></panel>
+  </row>
+  <row>
+    <panel><table><title>Últimas notícias</title>
+      <search><query>index=plantao_cti NOT fonte IN ("NVD","CISA KEV","Microsoft MSRC","Ubuntu") | fillnull value="nenhuma" "tecnologias{}" | search "tecnologias{}"="$tec$" | dedup id | sort 0 - _time | eval Quando=strftime(_time,"%d/%m %H:%M"), Assunto=mvjoin('categorias{}',", "), Tecnologia=mvjoin(mvfilter('tecnologias{}'!="nenhuma"),", ") | table Quando titulo fonte Assunto Tecnologia link | rename titulo as "Título" fonte as Fonte</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search>
+      <option name="count">15</option><option name="drilldown">row</option><fields>["Quando","Título","Fonte","Assunto","Tecnologia"]</fields>
+      <drilldown><link target="_blank">$row.link|n$</link></drilldown></table></panel>
+  </row>
+</form>

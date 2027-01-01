@@ -18,7 +18,8 @@
   "spl": "index=SEU_INDEX tag=email earliest=-30d\n| eval dominio=lower(mvindex(split(src_user,\"@\"),-1))\n| stats earliest(_time) as primeiro dc(recipient) as destinatarios values(subject) as assuntos by dominio\n| where primeiro>=relative_time(now(),\"-1d\") AND destinatarios>=5\n| convert ctime(primeiro)",
   "explica": "Procura domínios vistos pela primeira vez no último dia que já escreveram para cinco pessoas ou mais.",
   "ajuste": "Boletins e sistemas novos também aparecem. Mantenha uma lista de remetentes conhecidos num lookup.",
-  "pistas": "phishing|smishing|quishing|vishing|fake login|business email compromise|\\bbec\\b"
+  "pistas": "phishing|smishing|quishing|vishing|fake login|business email compromise|\\bbec\\b",
+  "testada": "2027-01-01"
  },
  {
   "id": "T1190",
@@ -40,7 +41,8 @@
   "explica": "Um serviço web quase nunca precisa abrir um terminal. Quando abre, vale olhar na hora.",
   "ajuste": "Alguns sistemas administrativos fazem isso de propósito. Libere pelo comando exato, nunca pelo servidor inteiro.",
   "pistas": "exploit\\w*|explora\\w*|zero[ -]?days?|\\brce\\b|remote code execution|unauthenticated|web ?shell",
-  "exceto": "iphones?|ios|ipad|android|chrome|firefox|safari|coinbase|crypto|cripto|linux kernel|kernel do linux"
+  "exceto": "iphones?|ios|ipad|android|chrome|firefox|safari|coinbase|crypto|cripto|linux kernel|kernel do linux",
+  "testada": "2027-01-01"
  },
  {
   "id": "T1195",
@@ -61,7 +63,8 @@
   "spl": "index=SEU_INDEX source=\"*Sysmon/Operational\" EventCode=1\n  ParentImage IN (\"*\\\\node.exe\",\"*\\\\python.exe\",\"*\\\\pip.exe\")\n  Image IN (\"*\\\\powershell.exe\",\"*\\\\cmd.exe\",\"*\\\\curl.exe\",\"*\\\\mshta.exe\") CommandLine=\"*http*\"\n| stats count min(_time) as primeiro values(CommandLine) as comandos by host User ParentImage\n| convert ctime(primeiro)",
   "explica": "Mostra ferramentas de desenvolvimento chamando programas que baixam conteúdo da internet.",
   "ajuste": "Máquinas de desenvolvedor são barulhentas. Compare com o que cada equipe costuma instalar.",
-  "pistas": "\\bnpm\\b|\\bpypi\\b|supply[ -]chain|cadeia de (?:suprimentos|fornecimento)|malicious (?:package|release|extension)s?|pull requests?"
+  "pistas": "\\bnpm\\b|\\bpypi\\b|supply[ -]chain|cadeia de (?:suprimentos|fornecimento)|malicious (?:package|release|extension)s?|pull requests?",
+  "testada": "2027-01-01"
  },
  {
   "id": "T1078",
@@ -81,7 +84,8 @@
   "spl": "index=SEU_INDEX tag=authentication action=success earliest=-30d\n| iplocation src\n| where isnotnull(Country) AND Country!=\"\"\n| stats earliest(_time) as primeiro count by user Country\n| eventstats dc(Country) as paises by user\n| where paises>1 AND primeiro>=relative_time(now(),\"-1d\")\n| convert ctime(primeiro)",
   "explica": "Mostra quem fez login, no último dia, de um país novo em relação aos 30 dias anteriores.",
   "ajuste": "Viagem e VPN geram falso positivo. Dá para cruzar com a lista de IPs da VPN da empresa.",
-  "pistas": "stolen credentials|credenciais (?:roubadas|vazadas|furtadas)|compromised (?:accounts?|credentials)|credential (?:theft|stuffing)|valid accounts"
+  "pistas": "stolen credentials|credenciais (?:roubadas|vazadas|furtadas)|compromised (?:accounts?|credentials)|credential (?:theft|stuffing)|valid accounts",
+  "testada": "2027-01-01"
  },
  {
   "id": "T1204.004",
@@ -101,7 +105,8 @@
   "spl": "index=SEU_INDEX source=\"*Sysmon/Operational\" EventCode=1\n  ParentImage=\"*\\\\explorer.exe\" Image IN (\"*\\\\powershell.exe\",\"*\\\\mshta.exe\",\"*\\\\cmd.exe\",\"*\\\\msiexec.exe\")\n| search CommandLine IN (\"*http*\",\"*-enc*\",\"*iex*\",\"*curl*\")\n| table _time host User Image CommandLine",
   "explica": "O Executar do Windows aparece como filho do Explorer. Com endereço da internet no comando, é suspeito.",
   "ajuste": "Atalhos de TI podem aparecer. Quase nenhum usuário comum deveria.",
-  "pistas": "clickfix|filefix|fake captcha|captcha falso|copy[ -]and[ -]paste|colar comando"
+  "pistas": "clickfix|filefix|fake captcha|captcha falso|copy[ -]and[ -]paste|colar comando",
+  "testada": "2027-01-01"
  },
  {
   "id": "T1059.001",
@@ -122,7 +127,8 @@
   "explica": "Procura funções comuns em código que baixa e executa conteúdo.",
   "ajuste": "Scripts de administração usam as mesmas funções. Comece vendo o que é normal e libere por trecho conhecido.",
   "pistas": "powershell|living off the land|\\blolbins?\\b|fileless",
-  "exceto": "linux|macos|android"
+  "exceto": "linux|macos|android",
+  "testada": "2027-01-01"
  },
  {
   "id": "T1547.001",
@@ -141,7 +147,8 @@
   "explica": "Mostra entradas de início automático que apontam para lugares comuns de malware.",
   "ajuste": "Teams, Spotify e outros programas abrem a partir do AppData. Libere pelo caminho completo.",
   "pistas": "persistence|persistencia|backdoors?|\\brats?\\b|trojans?",
-  "exceto": "linux|debian|ubuntu|android|iphone|ios|macos|mac"
+  "exceto": "linux|debian|ubuntu|android|iphone|ios|macos|mac",
+  "testada": "2027-01-01"
  },
  {
   "id": "T1053.005",
@@ -162,7 +169,8 @@
   "explica": "Junta a criação da tarefa com sinais de que ela roda algo suspeito.",
   "ajuste": "Instaladores criam tarefas legítimas. O programa que criou a tarefa ajuda a separar.",
   "pistas": "scheduled tasks?|tarefas? agendadas?",
-  "exceto": "linux|macos"
+  "exceto": "linux|macos",
+  "testada": "2027-01-01"
  },
  {
   "id": "T1685",
@@ -182,7 +190,8 @@
   "spl": "index=SEU_INDEX ((source=\"*Windows Defender/Operational\" EventCode IN (5001,5010,5012)) OR (source=\"*WinEventLog:Security\" EventCode=1102))\n| eval sinal=if(EventCode=1102,\"Log de segurança apagado\",\"Proteção do Defender desligada\")\n| stats count min(_time) as primeiro by host sinal\n| convert ctime(primeiro)",
   "explica": "São eventos raros numa empresa. Cada um merece uma pergunta para quem administra a máquina.",
   "ajuste": "Troca de antivírus e manutenção programada geram esses eventos. Cruze com a janela de mudança. Apagar logs tem código próprio no MITRE: T1685.005.",
-  "pistas": "edr[ -]?killers?|disable\\w* (?:edr|antivirus|defender|security)|byovd|vulnerable drivers?|desativa\\w* (?:o )?(?:edr|antivirus|defender)"
+  "pistas": "edr[ -]?killers?|disable\\w* (?:edr|antivirus|defender|security)|byovd|vulnerable drivers?|desativa\\w* (?:o )?(?:edr|antivirus|defender)",
+  "testada": "2027-01-01"
  },
  {
   "id": "T1110.003",
@@ -199,10 +208,11 @@
    "Segurança do Windows, evento 4625",
    "Login na nuvem e na VPN"
   ],
-  "spl": "index=SEU_INDEX source=\"*WinEventLog:Security\" EventCode=4625\n| bin _time span=10m\n| stats dc(user) as contas count as falhas by _time src\n| where contas>=10 AND falhas/contas<=3\n| sort - contas",
-  "explica": "Muitas contas diferentes, com poucos erros em cada, vindos do mesmo lugar em dez minutos.",
+  "spl": "index=SEU_INDEX source=\"*WinEventLog:Security\" EventCode=4625\n| sort 0 _time\n| streamstats time_window=10m dc(user) as contas count as falhas by src\n| where contas>=10 AND falhas/contas<=3\n| stats min(_time) as detectado max(contas) as contas max(falhas) as falhas by src\n| sort - contas\n| convert ctime(detectado)",
+  "explica": "Muitas contas diferentes, com poucos erros em cada, vindos do mesmo lugar em dez minutos. A janela acompanha cada evento, então o ataque não escapa na virada do relógio.",
   "ajuste": "Servidor de aplicação ou proxy pode concentrar logins de muita gente. Trate esses IPs à parte.",
-  "pistas": "password spray\\w*|brute[ -]?force|forca bruta"
+  "pistas": "password spray\\w*|brute[ -]?force|forca bruta",
+  "testada": "2027-01-01"
  },
  {
   "id": "T1003.001",
@@ -220,7 +230,8 @@
   "spl": "index=SEU_INDEX source=\"*Sysmon/Operational\" EventCode=10 TargetImage=\"*\\\\lsass.exe\"\n  GrantedAccess IN (\"0x1010\",\"0x1410\",\"0x1438\",\"0x143a\",\"0x1fffff\")\n| stats count min(_time) as primeiro values(GrantedAccess) as acesso by host SourceImage\n| convert ctime(primeiro)",
   "explica": "Os códigos de acesso listados permitem ler a memória do LSASS.",
   "ajuste": "Antivírus e EDR acessam o LSASS o tempo todo. Libere pelo caminho completo do programa.",
-  "pistas": "mimikatz|\\blsass\\b|credential dump\\w*|ntds"
+  "pistas": "mimikatz|\\blsass\\b|credential dump\\w*|ntds",
+  "testada": "2027-01-01"
  },
  {
   "id": "T1539",
@@ -240,7 +251,8 @@
   "spl": "index=SEU_INDEX sourcetype=SEU_LOG_DE_ACESSO session_id=*\n| stats dc(src) as ips dc(http_user_agent) as navegadores values(src) as quais by user session_id\n| where ips>1 AND navegadores>1",
   "explica": "Trocar de IP é comum no celular. Trocar de IP e de navegador na mesma sessão não é.",
   "ajuste": "Só funciona se o log tiver o identificador da sessão. Atualização do navegador pode gerar um caso ou outro.",
-  "pistas": "infostealers?|stealers?|session (?:cookies?|hijack\\w*|tokens?|theft)|steals? .{0,30}(?:cookies|sessions)|roub\\w+ de sess\\w+|adversary[ -]in[ -]the[ -]middle|\\baitm\\b"
+  "pistas": "infostealers?|stealers?|session (?:cookies?|hijack\\w*|tokens?|theft)|steals? .{0,30}(?:cookies|sessions)|roub\\w+ de sess\\w+|adversary[ -]in[ -]the[ -]middle|\\baitm\\b",
+  "testada": "2027-01-01"
  },
  {
   "id": "T1528",
@@ -260,7 +272,8 @@
   "spl": "index=SEU_INDEX sourcetype=\"o365:management:activity\" Operation=\"Consent to application.\"\n| stats count min(_time) as primeiro values(ObjectId) as aplicativo by UserId\n| convert ctime(primeiro)",
   "explica": "Lista quem autorizou aplicativos no Microsoft 365. O ponto final faz parte do nome da operação.",
   "ajuste": "Aplicativos aprovados pela TI aparecem. Guarde os conhecidos num lookup.",
-  "pistas": "oauth|access tokens?|connected apps?|device code|salesforce|github tokens?|api keys?"
+  "pistas": "oauth|access tokens?|connected apps?|device code|salesforce|github tokens?|api keys?",
+  "testada": "2027-01-01"
  },
  {
   "id": "T1021.001",
@@ -276,10 +289,11 @@
   "logs": [
    "Segurança do Windows, evento 4624, tipo 10"
   ],
-  "spl": "index=SEU_INDEX source=\"*WinEventLog:Security\" EventCode=4624 (Logon_Type=10 OR LogonType=10)\n| bin _time span=1h\n| stats dc(host) as maquinas values(host) as quais by _time user src\n| where maquinas>=3",
-  "explica": "Uma pessoa raramente abre acesso remoto em três máquinas na mesma hora.",
+  "spl": "index=SEU_INDEX source=\"*WinEventLog:Security\" EventCode=4624 (Logon_Type=10 OR LogonType=10)\n| sort 0 _time\n| streamstats time_window=1h dc(host) as maquinas values(host) as quais by user src\n| where maquinas>=3\n| stats min(_time) as detectado max(maquinas) as maquinas values(quais) as quais by user src\n| convert ctime(detectado)",
+  "explica": "Uma pessoa raramente abre acesso remoto em três máquinas dentro de uma hora. A janela acompanha cada evento.",
   "ajuste": "A equipe de suporte faz isso todo dia. Separe as contas de administração.",
-  "pistas": "lateral movement|movimento lateral|\\brdp\\b|remote desktop|\\brmms?\\b|anydesk|screenconnect"
+  "pistas": "lateral movement|movimento lateral|\\brdp\\b|remote desktop|\\brmms?\\b|anydesk|screenconnect",
+  "testada": "2027-01-01"
  },
  {
   "id": "T1567",
@@ -297,10 +311,11 @@
    "DLP",
    "Sysmon, evento 1"
   ],
-  "spl": "index=SEU_INDEX tag=web tag=proxy earliest=-30d\n| bin _time span=1d\n| stats sum(bytes_out) as enviado by _time user\n| eventstats avg(enviado) as media stdev(enviado) as desvio by user\n| where _time>=relative_time(now(),\"-1d@d\") AND enviado>media+3*desvio AND enviado>500000000\n| eval enviado_mb=round(enviado/1048576)",
-  "explica": "Compara cada pessoa com o próprio histórico e só mostra envios acima de 500 MB.",
+  "spl": "index=SEU_INDEX tag=web tag=proxy earliest=-30d\n| bin _time span=1d\n| stats sum(bytes_out) as enviado by _time user\n| eval recente=if(_time>=relative_time(now(),\"-1d@d\"),1,0)\n| eventstats count(eval(recente=0)) as dias avg(eval(if(recente=0,enviado,null()))) as media\n    stdev(eval(if(recente=0,enviado,null()))) as desvio by user\n| where recente=1 AND enviado>500000000 AND (dias<5 OR (enviado>media+3*desvio AND enviado>2*media))\n| eval enviado_mb=round(enviado/1048576), normal_mb=round(media/1048576)\n| table _time user enviado_mb normal_mb dias",
+  "explica": "Compara cada pessoa com os próprios dias anteriores e só mostra envios acima de 500 MB. Quem tem menos de cinco dias de histórico também aparece, porque ainda não há com o que comparar.",
   "ajuste": "Backup e envio de vídeo aparecem. Não enxerga dados que saem direto de um serviço de nuvem.",
-  "pistas": "exfiltrat\\w*|exfiltra\\w*|data theft|double extortion|dados roubados|rclone"
+  "pistas": "exfiltrat\\w*|exfiltra\\w*|data theft|double extortion|dados roubados|rclone",
+  "testada": "2027-01-01"
  },
  {
   "id": "T1490",
@@ -320,6 +335,7 @@
   "spl": "index=SEU_INDEX source=\"*Sysmon/Operational\" EventCode=1\n  (CommandLine=\"*vssadmin*delete*shadows*\" OR CommandLine=\"*wmic*shadowcopy*delete*\" OR CommandLine=\"*bcdedit*recoveryenabled*no*\" OR CommandLine=\"*wbadmin*delete*\")\n| table _time host User ParentImage CommandLine",
   "explica": "São comandos raros no dia a dia. Trate como urgente até provar o contrário.",
   "ajuste": "Alguns programas de backup apagam cópias antigas. Libere pelo programa que chamou o comando.",
-  "pistas": "ransomware|encryptors?|criptografa\\w*|lockbit"
+  "pistas": "ransomware|encryptors?|criptografa\\w*|lockbit",
+  "testada": "2027-01-01"
  }
 ]

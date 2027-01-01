@@ -30,7 +30,7 @@ function guia(g) {
     el("h2", "", "Costuma ser normal"), pontos(g.normal),
     el("h2", "", "Quando escalar"), el("p", "", g.escalar),
     el("h2", "", "Busca para investigar"), el("p", "", g.explica), codigo(g.spl),
-    estadoBusca(g.validada),
+    estadoBusca(g),
     acoes(copiar(g.spl, "Copiar busca")), tec,
     el("h2", "", "Anotação do caso"), el("p", "", "Usa o que você marcou acima e deixa espaço para as evidências, que você escreve na ferramenta do seu trabalho."),
     rotulo, escolha, acoes(copiar(anotacao, "Copiar anotação"), link("triagem.html", "Ver todos os alertas", "mais")),

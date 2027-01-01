@@ -18,7 +18,7 @@ function ficha(t) {
   acoes.append(copiar(t.spl, "Copiar busca"), mitre, voltar);
   const partes = [el("h2", "numero", t.nome), el("p", "nome-falha", `${t.id}, ${t.mitre}`), el("p", "", t.oque),
     lista("O que observar", t.sinais), lista("Onde aparece", t.logs), el("h2", "", "Busca para começar"), el("p", "", t.explica), codigo(t.spl),
-    estadoBusca(t.validada),
+    estadoBusca(t),
     el("h2", "", "Falso positivo comum"), el("p", "", t.ajuste)];
   const n = noticias(t);
   if (n.length) {
