@@ -399,3 +399,9 @@ footer a{color:var(--link);text-underline-offset:3px}
 #ambiente-aviso:empty{display:none}
 #termos p a{color:var(--link);text-underline-offset:3px}
 @media(max-width:760px){#afeta,#ambiente{padding:16px 14px;margin:6px 0 20px}#afeta h2,#ambiente h2{font-size:1.5rem}#afeta li:nth-child(n+4){display:none}}
+
+/* Sugerir uma fonte */
+#da-fonte input[type=text]{width:100%;margin-bottom:0}
+#da-fonte .conferir{margin:14px 0 20px}
+#ja-existe{margin-top:8px;font-weight:600;color:var(--phishing)}
+#ja-existe:empty{display:none}

@@ -23,6 +23,7 @@ A ideia veio de um grupo de WhatsApp que publica alertas de segurança. Estas fo
 | Servidor próprio na internet | Descartada | Uma página estática não deixa um servidor exposto para manter e proteger |
 | Traduzir e resumir com IA | Descartada por enquanto | Exigiria uma chave paga. As notícias em inglês ficam em inglês |
 | Avisos por Telegram ou Discord | Descartada por enquanto | O site atende sem mais um canal para cuidar |
+| Qualquer pessoa incluir um site | Descartada | Abriria espaço para propaganda e links falsos. As fontes são sugeridas e passam por aprovação |
 | Estudo junto com a consulta | Separados | No plantão a pessoa quer resposta rápida, e no estudo quer tempo para errar. Por isso existe o Plantão Lab |
 
 ## Como funciona
@@ -64,6 +65,8 @@ Para incluir um site, adicione uma linha em `fontes.json`:
 {"nome": "Nome do site", "tipo": "rss", "idioma": "pt", "url": "https://exemplo.com/feed/"}
 ```
 
+**Critérios para aceitar uma fonte sugerida:** publicou algo nos últimos 30 dias, traz notícia ou pesquisa própria, tem um feed que a coleta consiga ler e acrescenta algo que as outras não trazem. Não há cadastro aberto, para evitar propaganda e links falsos.
+
 Campos opcionais:
 
 | Campo | Efeito |
@@ -84,7 +87,7 @@ Campos opcionais:
 | Detecção | 16 técnicas do MITRE ATT&CK em português, com sinais, logs e uma busca SPL. Conteúdo em `site/deteccoes.json` |
 | Ferramentas | Extrai IPs, domínios, links, e-mails, hashes e CVEs de um texto e monta uma busca para o Splunk. Tudo roda no navegador |
 | Sobre | Fontes, frequência, critério dos destaques, limites e privacidade |
-| Sugestões | Monta a mensagem e abre o WhatsApp. O site não recebe nem guarda nada |
+| Sugestões | Monta a mensagem e abre o WhatsApp, inclusive para sugerir uma fonte. O site não recebe nem guarda nada |
 
 ### Plantão Lab
 

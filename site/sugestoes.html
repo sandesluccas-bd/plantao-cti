@@ -33,12 +33,22 @@
 <div class="texto">
 <form id="sugestao">
 <label class="campo" for="tipo">Sobre o que é</label>
-<select id="tipo"><option>Ideia nova</option><option>Fonte de notícias</option><option>Erro no site</option><option>Termo para o glossário</option><option>Outro assunto</option></select>
-<label class="campo" for="mensagem">Sua sugestão</label>
+<select id="tipo"><option>Ideia nova</option><option value="Fonte de notícias">Sugerir uma fonte</option><option>Erro no site</option><option>Termo para o glossário</option><option>Outro assunto</option></select>
+<div id="da-fonte" hidden>
+<label class="campo" for="endereco">Endereço do site</label>
+<input id="endereco" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="300" placeholder="https://exemplo.com">
+<p id="ja-existe" role="status"></p>
+<ul class="conferir">
+<li><label><input type="checkbox" id="recente"><span>Publicou algo nos últimos 30 dias</span></label></li>
+<li><label><input type="checkbox" id="proprio"><span>Traz notícia ou pesquisa própria, e não só propaganda</span></label></li>
+</ul>
+</div>
+<label class="campo" for="mensagem" id="rotulo">Sua sugestão</label>
 <textarea id="mensagem" maxlength="1500" required placeholder="Conte o que faria o site mais útil para você"></textarea>
 <div class="acoes"><button type="submit" class="cheio">Enviar pelo WhatsApp</button><button type="button" class="mais" id="copiar">Copiar texto</button></div>
 <p id="retorno" role="status"></p>
 </form>
+<p class="nota-lateral" id="nota-fonte" hidden>Toda fonte passa por aprovação antes de entrar. Também é preciso que o site tenha um feed que a coleta consiga ler.</p>
 <p class="nota-lateral">O WhatsApp abre com a mensagem pronta. Escolha o Sandes na sua lista de contatos e envie. Só ele recebe: nada fica guardado nem aparece neste site.</p>
 </div>
 </main>
