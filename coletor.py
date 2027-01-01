@@ -382,7 +382,7 @@ breaking clear meeting most other these those only just latest being building us
 january february march april june july august september october november december monday tuesday wednesday thursday
 friday saturday sunday janeiro fevereiro marco abril maio junho julho agosto setembro outubro novembro dezembro
 como quando onde quem porque prioridades ferramenta ferramentas duas tres empresa empresas elastic talos rapid7 unit
-state states federal agencies agentic agents""".split())
+backup server console endpoint management manager appliance appliances state states federal agencies agentic agents""".split())
 
 
 def montar_casos(itens, noticias):
@@ -421,7 +421,8 @@ def montar_casos(itens, noticias):
                 c["itens"].append(i)
         melhor["itens"].append(i)
         melhor["nomes"].update(meus)
-        melhor["cves"] |= cves
+        if len(tambem) < 2:  # se fala de dois casos, não dá para saber de qual é cada CVE
+            melhor["cves"] |= cves
         for p in meus:
             melhor["grafia"].setdefault(p, Counter())[ps[p]] += 1
     saida = []
