@@ -159,6 +159,15 @@ class Coletor(unittest.TestCase):
         self.assertEqual(casos[0]["nome"], "PaperCut")
         self.assertEqual(casos[0]["itens"][1]["fases"], ["exploracao"])
         self.assertIn("correcao", casos[0]["itens"][3]["fases"])
+        # Palavra comum no começo do título não vira caso, e notícia sobre dois produtos entra nos dois.
+        itens = [i(1, 21, "A", "What attackers see after a breach"), i(2, 23, "B", "What happens after a breach"),
+                 i(3, 25, "A", "What to do after a breach"),
+                 i(4, 22, "A", "Falha no Trellix é explorada"), i(5, 23, "B", "Novo ataque explora falha no Trellix"),
+                 i(6, 22, "A", "Falha no PaperCut é explorada"), i(7, 23, "B", "Novo ataque explora falha no PaperCut"),
+                 i(8, 24, "CISA KEV", "CVE-2026-2: Trellix HX Console Vulnerability"),
+                 i(9, 25, "A", "CISA alerta para falhas exploradas em Trellix e PaperCut")]
+        casos = {k["nome"]: [x["id"] for x in k["itens"]] for k in c.montar_casos(itens, {"A", "B"})}
+        self.assertEqual(casos, {"Trellix": ["4", "5", "8", "9"], "PaperCut": ["6", "7", "9"]})
 
 
 if __name__ == "__main__":

@@ -1,2 +1,4 @@
 __pycache__/
 *.pyc
+splunk/*/lookups/plantao_cves.csv
+splunk/*/local/

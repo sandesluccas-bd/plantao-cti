@@ -368,12 +368,21 @@ def fases(i):
     if i["fonte"] in AVISOS:
         return ["correcao"]
     t = simplificar(i["titulo"])
-    saida = ["exploracao"] if EXPLORADA.search(t) or re.search(r"\b(exploited|exploitation|explorad[ao]s?|exploracao)\b", t) else []
+    saida = ["exploracao"] if EXPLORADA.search(t) or re.search(r"\b(exploited|exploitation|(hacker|attacker) exploits|explorad[ao]s?|exploracao)\b", t) else []
     if CORRECAO.search(t) and not SEM_CORRECAO.search(t):
         saida.append("correcao")
     if INCIDENTE.search(t):
         saida.append("incidente")
     return saida or (["divulgacao"] if DIVULGADA.search(t) else ["novidade"])
+
+
+# Palavras comuns que aparecem com maiúscula no começo do título ou em datas: não dão nome a um caso.
+NAO_E_NOME = set("""what when where which while inside outside behind beyond bridging external internal first third fourth
+breaking clear meeting most other these those only just latest being building using why how unpatched another every
+january february march april june july august september october november december monday tuesday wednesday thursday
+friday saturday sunday janeiro fevereiro marco abril maio junho julho agosto setembro outubro novembro dezembro
+como quando onde quem porque prioridades ferramenta ferramentas duas tres empresa empresas elastic talos rapid7 unit
+state states federal agencies agentic agents""".split())
 
 
 def montar_casos(itens, noticias):
@@ -387,26 +396,32 @@ def montar_casos(itens, noticias):
     casos = []
     for i in novas:
         ps = por_id[i["id"]]
-        meus, cves = {p for p in ps if p in nomes and frequencia[p] <= 12}, _cves_de(i)
-        melhor, pontos = None, 0
+        meus = {p for p in ps if p in nomes and p not in NAO_E_NOME and frequencia[p] <= 15}
+        # Um aviso com muitas CVEs fala de vários produtos: não serve para ligar um caso a outro.
+        cves = _cves_de(i) if len(_cves_de(i)) <= 3 else set()
+        melhor, pontos, tambem = None, 0, []
         for c in casos:
             # Só os nomes do começo do caso, ou que se repetem nele, atraem outras notícias:
             # "CISA alerta sobre SonicWall, Movable Type e Rocket" não pode juntar três casos.
             fortes = {p for p, n in c["nomes"].items() if n > 1 or p in c["inicio"]}
-            certo = 5 * len(cves & c["cves"]) + 4 * bool(i.get("grupo") and i.get("grupo") in c["grupos"])
+            certo = 5 * len(cves & c["cves"])
             # Mesmo fornecedor, dias depois e assunto trocado (falha x invasão): é outro caso.
             longe = ler_data(i["data"]) - ler_data(c["itens"][-1]["data"]) > timedelta(days=5)
             trocou = ("incidente" in fases(i)) != any("incidente" in fases(x) for x in c["itens"])
             n = certo + (0 if not certo and longe and trocou else 3 * len(meus & fortes))
+            if n:
+                tambem.append(c)
             if n > pontos or (n == pontos and n and c["itens"][-1]["data"] > melhor["itens"][-1]["data"]):
                 melhor, pontos = c, n
         if not melhor:
-            melhor = {"itens": [], "nomes": Counter(), "inicio": meus, "cves": set(), "grupos": set(), "grafia": {}}
+            melhor = {"itens": [], "nomes": Counter(), "inicio": meus, "cves": set(), "grafia": {}}
             casos.append(melhor)
+        for c in tambem:  # "CISA lista falhas de Trellix, VMware e PaperCut" entra em cada caso
+            if c is not melhor:
+                c["itens"].append(i)
         melhor["itens"].append(i)
         melhor["nomes"].update(meus)
-        melhor["cves"] |= cves if len(cves) <= 5 else set()
-        melhor["grupos"] |= {i["grupo"]} if i.get("grupo") else set()
+        melhor["cves"] |= cves
         for p in meus:
             melhor["grafia"].setdefault(p, Counter())[ps[p]] += 1
     saida = []
@@ -415,15 +430,15 @@ def montar_casos(itens, noticias):
         for i in itens:
             if i["fonte"] in noticias:
                 continue
-            citadas = _cves_de(i)
-            produto = set(_palavras(i["titulo"])) & set(principal[:2])
-            if citadas & c["cves"] or (i["fonte"] == "CISA KEV" and produto):
+            produto = set(_palavras(i["titulo"])) & {p for p in principal[:2] if 2 * c["nomes"][p] >= c["nomes"][principal[0]]}
+            if _cves_de(i) & c["cves"] or (i["fonte"] == "CISA KEV" and produto):
                 c["itens"].append(i)
         c["itens"].sort(key=lambda i: (i["data"], i["id"]))
         # Dias no horário de Brasília. O que só tem data fica como está.
         dias = {i["data"][:10] if i.get("so_dia") else (ler_data(i["data"]) - timedelta(hours=3)).isoformat()[:10]
                 for i in c["itens"]}
-        if len(c["itens"]) < 3 or len(dias) < 2 or not principal:
+        com_fato = sum(fases(i) != ["novidade"] for i in c["itens"])
+        if len(c["itens"]) < 3 or len(dias) < 2 or com_fato < 2 or not principal:
             continue
         nome = c["grafia"][principal[0]].most_common(1)[0][0]
         saida.append({"id": c["itens"][0]["id"], "nome": nome, "cves": sorted(c["cves"])[:10],
